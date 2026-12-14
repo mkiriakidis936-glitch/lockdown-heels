@@ -1,0 +1,117 @@
+<!doctype html>
+<html lang="el"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Lockdown & Heels · Host</title><link rel="stylesheet" href="/style.css"></head>
+<body class="host"><div id="app"></div><div id="flash" class="flash hidden"></div>
+<script src="/socket.io/socket.io.js"></script><script src="/common.js"></script>
+<script>
+const socket = io(); let S = null, showPriv = false, lastFlash = 0; const K = {};
+const resetKeys = () => { for (const k in K) delete K[k]; };
+function sec(id, key, fn) { const el = document.getElementById(id); if (!el) return; const k = JSON.stringify(key); if (K[id] === k) return; K[id] = k; el.innerHTML = fn(); }
+const pname = pid => { const p = S.players.find(x => x.pid === pid); return p ? esc(p.name) : '?'; };
+
+socket.on('connect', () => {
+  const c = localStorage.getItem('lh_code'), k = localStorage.getItem('lh_key');
+  if (c && k) socket.emit('host:resume', { code: c, hostKey: k }, res => { if (!res.ok) createScreen(); });
+  else createScreen();
+});
+socket.on('host', st => { S = st; syncClock(st); if (!$('#hbar')) skeleton(); render(); });
+socket.on('hostRoom', c => { localStorage.setItem('lh_code', c); resetKeys(); });
+socket.on('photos', m => { Object.assign(PHOTOS, m); resetKeys(); if (S && $('#hbar')) render(); });
+setInterval(() => tickTimer(S), 250);
+
+function createScreen() {
+  $('#app').innerHTML = `<div class="center"><div><h1 class="logo">LOCKDOWN <span>&amp;</span> HEELS</h1><p class="muted">Οθόνη Host / Admin</p>
+  <button class="primary" data-h="create">✨ Δημιουργία Δωματίου</button></div></div>`; resetKeys();
+}
+function skeleton() {
+  $('#app').innerHTML = `<div id="hbar" class="hbar"></div><div class="hgrid"><section><div id="hcur"></div><div id="hroster" class="roster"></div></section>
+  <aside><div id="hlinks"></div><div id="hdeck"></div><div id="hpriv"></div><div id="hfoot"></div><div id="hlog"></div></aside></div>`; resetKeys();
+}
+function curHTML() {
+  const s = S, r = s.reveal; let h = '';
+  if (s.phase === 'lobby') return `<div class="card"><div class="ctitle">Lobby</div><p>${s.players.length} παίκτριες συνδεδεμένες (min 3, max 12). Άνοιξε την TV και πάτα «Έναρξη Παρτίδας».</p></div>`;
+  if (s.phase === 'end') return `<div class="card ${s.winner.team === 'bad' ? 'bad' : 'ok'}"><div class="ctitle">${s.winner.team === 'bad' ? '😈 Νίκη Bad Girls' : '💖 Νίκη Squad'}</div>
+    <p>${esc(s.winner.reason)}</p><div class="awards">${s.winner.awards.map(a => `<div>${a.title}<b>${esc(a.name)}</b></div>`).join('')}</div>
+    <p class="safety">🔓 Πάτα «Λύση Όλων» και λύστε όλα τα props.</p></div>`;
+  if (!s.card) return '';
+  h += `<div class="card"><div class="ctitle">«${esc(s.card.t)}»</div><div><b>${esc(s.card.cmd)}</b> · Στόχος ${s.card.target} (0–${s.card.max}/παίκτρια)</div>
+    <p class="muted">Αποτυχία: ${esc(s.card.fail)}</p>${s.card.rule ? `<p>📏 ${esc(s.card.rule)}</p>` : ''}`;
+  if (INPUT_PHASES.includes(s.phase)) h += `<div class="progress"><div style="width:${pct(s.done, s.total)}%"></div></div><p>${s.done}/${s.total} υπέβαλαν</p>`;
+  if (s.phase === 'reaction' && s.seq) h += `<div class="seq sm">${s.seq.map(c => `<span style="background:${COLOR_HEX[c]}"></span>`).join('')}</div>`;
+  if (s.phase === 'offer_r') h += `<h3>${r.success ? '✅ Επιτυχία' : '🚨 Παραβίαση'}: ${r.sum}/${r.target}</h3>${r.success ? '' : `<p>🎯 Ποινή σε: <b>${r.victims.map(pname).join(', ')}</b> (για αλλαγή στόχου άλλαξε το δέσιμο στις κάρτες παικτριών)</p>`}`;
+  if (s.phase === 'sabotage_r') h += `<ul>${s.events.map(e => `<li>${esc(e)}</li>`).join('')}</ul>`;
+  if (s.phase === 'reaction_r') h += `<p>🗝️ Κλειδιά: ${r.winners.map(w => esc(w.name)).join(', ') || 'καμία'}</p>${r.extra.map(e => `<p>${esc(e)}</p>`).join('')}`;
+  if (s.phase === 'vote_r') h += `<p>🚨 ${r.victim ? pname(r.victim) : 'Καμία ψήφος'}</p>`;
+  return h + '</div>';
+}
+function rosterHTML() {
+  const pts = Object.fromEntries(S.priv.map(x => [x.pid, x.points]));
+  return S.players.map(p => `<div class="rc lv${p.level}">
+    <div class="rh">${avatarHTML(p, 36)}<b>${esc(p.name)}${p.virtual ? ' 🎭' : ''}</b>${p.inMatch ? `<small>⚡${pts[p.pid]}</small>` : '<em class="muted">θεατής</em>'}<span class="dot ${p.connected ? 'on' : ''}"></span></div>
+    <label>Δέσιμο<select data-pid="${p.pid}" data-pf="level">${S.LEVELS.map((l, i) => `<option value="${i}" ${i === p.level ? 'selected' : ''} ${i === 3 && !S.settings.hogtie ? 'disabled' : ''}>${LV_ICON[i]} ${l}</option>`).join('')}</select></label>
+    <label>Χειροπέδες<select data-pid="${p.pid}" data-pf="cuffMode">${S.CUFF_MODES.map(c => `<option ${c === p.cuffMode ? 'selected' : ''}>${c}</option>`).join('')}</select></label>
+    <label>Υποδήματα<select data-pid="${p.pid}" data-pf="fw">${S.FOOTWEAR.map((f, i) => `<option value="${i}" ${i === p.footwear ? 'selected' : ''}>${FW_ICON[i]} ${f}</option>`).join('')}</select></label>
+    <div class="row"><button data-h="player" data-pid="${p.pid}" data-k="blind" data-v="${p.blind ? 0 : 1}">${p.blind ? '🙈 Μάσκα ON' : '👁 Μάσκα OFF'}</button>
+      <button data-h="player" data-pid="${p.pid}" data-k="keys" data-v="-1">🗝️−</button><span>🗝️${p.keys}</span><button data-h="player" data-pid="${p.pid}" data-k="keys" data-v="1">🗝️+</button>
+      <button data-h="player" data-pid="${p.pid}" data-k="points" data-v="-5">−5</button><button data-h="player" data-pid="${p.pid}" data-k="points" data-v="5">+5</button></div>
+    <div class="row"><button class="rel" data-h="player" data-pid="${p.pid}" data-k="level" data-v="0">🔓 Άμεση Απελευθέρωση</button><button data-h="player" data-pid="${p.pid}" data-k="kick" data-v="1">✕</button></div>
+  </div>`).join('') || '<p class="muted">Καμία παίκτρια ακόμα.</p>';
+}
+function privHTML() {
+  if (!showPriv) return `<div class="card"><button class="full" data-h="priv">🔒 Ιδιωτική Προβολή Ρόλων</button><small class="muted">Κρυφό από προεπιλογή. Μην το ανοίγεις μπροστά στην TV.</small></div>`;
+  const inm = S.players.filter(p => p.inMatch); const tied = inm.filter(p => p.level >= 1).length;
+  return `<div class="card priv"><button class="full" data-h="priv">🙈 Απόκρυψη</button>
+  ${S.priv.filter(p => p.role).map(p => `<div style="margin:.5rem 0"><b class="${p.role}">${p.role === 'bad' ? '😈' : '💖'} ${esc(p.name)}</b> · ${p.points}π<br>
+    <small class="muted">${esc(p.ability || '')}${p.abilityUsed ? ' (χρησιμοποιήθηκε)' : ''}${p.jammed ? ' · 🔒 jammed' : ''} · προσφορά ${p.offer}${p.locked ? '🔒' : ''}${p.action ? ' · κίνηση: ' + p.action : ''}${p.vote ? ' · ψήφος: ' + esc(p.vote) : ''}</small></div>`).join('') || '<p class="muted">Οι ρόλοι μοιράζονται στην έναρξη.</p>'}
+  <p>Bad Girls meter: <b>${tied}/${inm.length}</b> δεμένες (νίκη με ≥ ${Math.ceil(inm.length / 2)} στο τέλος)</p></div>`;
+}
+function render() {
+  const isIn = INPUT_PHASES.includes(S.phase);
+  sec('hbar', [S.phase, S.round, S.paused, S.alert, S.code], () => {
+    const next = S.phase === 'lobby' ? '▶ Έναρξη Παρτίδας' : S.phase === 'end' ? '🔁 Νέα Παρτίδα (Ίδια Παρέα)' : isIn ? '⏭ Λήξη Φάσης & Αποτέλεσμα' : (S.phase === 'vote_r' && S.round >= 5) ? '🏁 Τελικό Αποτέλεσμα' : '▶ Επόμενη Φάση';
+    return `${S.alert ? `<div class="banner" style="width:100%">🛑 STOP ΑΣΦΑΛΕΙΑΣ από ${esc(S.alert.name)}. Λύστε την, μετά πατήστε «Συνέχεια».</div>` : ''}
+    <div class="ph"><b>${esc(S.code)}</b> · ${S.round ? `Γύρος ${S.round}/5 · ` : ''}${PHASE_NAME[S.phase]}</div><div id="timer" class="timer sm"></div>
+    <button class="primary" data-h="next">${next}</button><button data-h="pause">${S.paused ? '▶ Συνέχεια' : '⏸ Παύση'}</button>
+    <button data-h="time" data-s="10" ${isIn ? '' : 'disabled'}>+10s</button><button data-h="time" data-s="-5" ${isIn ? '' : 'disabled'}>−5s</button>
+    <button data-h="endNow" ${isIn ? '' : 'disabled'}>⏹ Άμεση Λήξη</button><button data-h="repeat" ${isIn ? '' : 'disabled'}>↺ Επανάληψη</button>`;
+  });
+  sec('hcur', [S.phase, S.round, S.card, S.reveal, S.events, S.done, S.total, S.seq, S.winner], curHTML);
+  sec('hroster', [S.players, S.priv.map(p => p.points), S.settings.hogtie], rosterHTML);
+  sec('hlinks', [S.code, S.qr], () => { const tv = `${location.origin}/tv?room=${S.code}`;
+    return `<div class="card"><b>📺 Οθόνη TV</b><div class="row" style="margin:.4rem 0"><a href="${tv}" target="_blank"><button>Άνοιγμα TV</button></a><button data-h="copy" data-v="${esc(tv)}">Αντιγραφή link</button></div>
+    <small class="muted">${esc(tv)}</small><hr><b>📱 Παίκτριες</b><img src="${S.qr}" style="width:140px;display:block;background:#fff;border-radius:8px;margin:.4rem 0"><small class="muted">${esc(S.joinUrl)}</small></div>`; });
+  sec('hdeck', [S.nextCard, S.deck], () => `<div class="card"><b>🃏 Επόμενη Εντολή TV</b><select data-hs="card"><option value="">🎲 Τυχαία</option>
+    ${S.deck.map((t, i) => `<option value="${i}" ${S.nextCard === i ? 'selected' : ''}>${i + 1}. ${esc(t)}</option>`).join('')}</select></div>`);
+  sec('hpriv', [showPriv, S.priv, S.players.map(p => p.level)], privHTML);
+  sec('hfoot', [S.settings], () => `<div class="card"><b>⚙️ Παρτίδα</b><div class="row" style="margin:.5rem 0">
+    <button data-h="newMatch">🔁 Νέα Παρτίδα</button><button class="danger" data-h="releaseAll">🆘 Λύση Όλων</button><button data-h="reset">♻️ Reset Room</button></div>
+    <label class="chk"><input type="checkbox" data-hs="hogtie" ${S.settings.hogtie ? 'checked' : ''}> Επιτρέπεται Hogtie (Επίπεδο 3)</label>
+    <label>Bad Girls <select data-hs="bad">${['auto', '1', '2'].map(v => `<option value="${v}" ${S.settings.bad === v ? 'selected' : ''}>${v === 'auto' ? 'Αυτόματα (7+ → 2)' : v}</option>`).join('')}</select></label></div>`);
+  sec('hlog', [S.log], () => `<div class="card"><b>📜 Ιστορικό</b><div class="log">${S.log.map(l => `<div>${esc(l)}</div>`).join('')}</div></div>`);
+  tickTimer(S);
+  if (freshEvt(S.flash, lastFlash)) showFlash(S.flash.text);
+  if (S.flash) lastFlash = S.flash.at;
+}
+
+document.addEventListener('click', e => {
+  const b = e.target.closest('[data-h]'); if (!b) return; const h = b.dataset.h;
+  if (h === 'create') return socket.emit('host:create', { origin: location.origin, hostKey: localStorage.getItem('lh_key') }, res => {
+    localStorage.setItem('lh_code', res.code); localStorage.setItem('lh_key', res.hostKey); });
+  if (h === 'priv') { showPriv = !showPriv; return render(); }
+  if (h === 'copy') { navigator.clipboard && navigator.clipboard.writeText(b.dataset.v); return showFlash('Αντιγράφηκε!'); }
+  if (h === 'reset') { if (confirm('Νέο δωμάτιο & νέο QR; Όλες θα αποσυνδεθούν.')) socket.emit('host:reset'); return; }
+  if (h === 'releaseAll' && !confirm('Λύση όλων των δεσιμάτων;')) return;
+  if (h === 'player') {
+    const k = b.dataset.k, v = b.dataset.v; if (k === 'kick' && !confirm('Αφαίρεση παίκτριας;')) return;
+    return socket.emit('host', { t: 'player', pid: b.dataset.pid, [k]: k === 'blind' ? v === '1' : k === 'kick' ? true : Number(v) });
+  }
+  const m = { t: h }; if (b.dataset.s) m.s = Number(b.dataset.s); socket.emit('host', m);
+});
+document.addEventListener('change', e => {
+  const t = e.target;
+  if (t.dataset.pf) socket.emit('host', { t: 'player', pid: t.dataset.pid, [t.dataset.pf]: t.value });
+  if (t.dataset.hs === 'card') socket.emit('host', { t: 'card', i: t.value === '' ? null : Number(t.value) });
+  if (t.dataset.hs === 'hogtie') socket.emit('host', { t: 'settings', hogtie: t.checked });
+  if (t.dataset.hs === 'bad') socket.emit('host', { t: 'settings', bad: t.value });
+});
+</script></body></html>
