@@ -24,7 +24,7 @@ const COLORS = ['red', 'blue', 'green', 'yellow'];
 const ABILITIES = {
   masterKey: { name: 'Κρυφό Κλειδί (Master Key)', desc: 'Απελευθερώνεις αμέσως εσένα ή μια φίλη από χειροπέδες, σχοινί ή Hogtie.' },
   shoeSwitch: { name: 'Αλλαγή Στόχου (Shoe Switch)', desc: 'Μεταφέρεις ένα δικό σου επίπεδο δεσίματος και τα υποδήματά σου σε άλλη παίκτρια.' },
-  ambush: { name: 'Αιφνίδιο Hogtie (Ambush Tie)', desc: 'Μια παίκτρια που έχει ήδη χειροπέδες περνάει απευθείας σε Hogtie για 1 γύρο.' },
+  ambush: { name: 'Αιφνίδιο Hogtie (Ambush Tie)', desc: 'Μια παίκτρια που έχει ήδη χειροπέδες περνάει απευθείας στο ανώτατο επίπεδο που επιτρέπουν τα όριά της (έως Hogtie) για 1 γύρο.' },
   keyJam: { name: 'Κλείδωμα Κλειδιών (Key Jam)', desc: 'Το επόμενο Κλειδί που θα πάει να χρησιμοποιήσει μια παίκτρια ακυρώνεται.' },
 };
 const DONE = { offer: p => p.locked, sabotage: p => !!p.action, reaction: p => !!p.reaction, vote: p => !!p.vote };
@@ -116,7 +116,8 @@ function startMatch(r) {
     Object.assign(p, freshStats());
     p.inMatch = true;
     p.role = badIds.includes(p.pid) ? 'bad' : 'squad';
-    p.ability = rand(p.role === 'bad' ? ['ambush', 'keyJam'] : ['masterKey', 'shoeSwitch']);
+    // Οποιαδήποτε ικανότητα σε οποιονδήποτε ρόλο: η χρήση της δεν προδίδει ποια είσαι
+    p.ability = rand(Object.keys(ABILITIES));
   });
   ps.forEach(p => {
     const mates = partners(r, p);
@@ -152,8 +153,10 @@ function startOffer(r, keep) {
 }
 
 const topBy = (ps, f) => { const s = [...ps].sort((a, b) => f(b) - f(a)); return s.length && f(s[0]) > 0 ? s[0] : null; };
+// Ποινές πέφτουν μόνο σε συνδεδεμένες παίκτριες (αν υπάρχουν)
+const eligible = r => { const on = active(r).filter(p => p.connected); return on.length ? on : active(r); };
 function pickTargets(r, rule) {
-  const ps = shuffle(active(r));
+  const ps = shuffle(eligible(r));
   const byOffer = [...ps].sort((a, b) => a.offer - b.offer);
   const byPen = [...ps].sort((a, b) => (b.penalties - a.penalties) || (b.level - a.level));
   let out = [];
@@ -177,6 +180,11 @@ function applyEffect(r, vs, e) {
 
 function endOffer(r) {
   const ps = active(r); let sum = 0;
+  // Αποσυνδεδεμένη χωρίς κλειδωμένη προσφορά → δίκαιη αυτόματη προσφορά (μέσος όρος των υπολοίπων)
+  const given = ps.filter(p => p.connected && p.locked).map(p => p.offer);
+  const fair = Math.round(given.length ? given.reduce((a, b) => a + b, 0) / given.length : r.target / (ps.length || 1));
+  const auto = [];
+  ps.forEach(p => { if (!p.connected && !p.locked) { p.offer = fair; auto.push(p); } });
   ps.forEach(p => {
     p.offer = clamp(p.offer, 0, Math.min(r.card.max, p.points));
     sum += p.offer; p.points -= p.offer; p.offeredTotal += p.offer;
@@ -185,7 +193,8 @@ function endOffer(r) {
   const success = sum >= r.target;
   let victims = [];
   if (!success) { victims = pickTargets(r, r.card.pick); applyEffect(r, victims, r.card.eff); }
-  ps.forEach(p => notify(p, `Έδωσες ${p.offer} · Υπόλοιπο ${p.points}` + (victims.includes(p) ? ` · ⚠️ ΠΟΙΝΗ: ${statusLabel(p)}` : '')));
+  ps.forEach(p => notify(p, `${auto.includes(p) ? '📵 Ήσουν εκτός: αυτόματη προσφορά ' : 'Έδωσες '}${p.offer} · Υπόλοιπο ${p.points}` + (victims.includes(p) ? ` · ⚠️ ΠΟΙΝΗ: ${statusLabel(p)}` : '')));
+  if (auto.length) log(r, `📵 Αυτόματη προσφορά ${fair} για: ${auto.map(p => p.name).join(', ')}`);
   if (r.card.rescue && victims.length && victims[0].level === 3) r.rescue = victims[0].pid;
   r.reveal = { type: 'offer', sum, target: r.target, success, victims: victims.map(v => v.pid), text: r.card.fail };
   log(r, success ? `Επιτυχία ${sum}/${r.target}` : `Παραβίαση ${sum}/${r.target} → ${victims.map(v => v.name).join(', ')}`);
@@ -303,13 +312,19 @@ function endPhase(r) {
   r.paused = false; r.pausedLeft = null; r.endsAt = 0;
   f(r); checkLockdown(r);
 }
+const INCOME = 20, MAX_POINTS = 200;
+function payIncome(r) {
+  active(r).forEach(p => { p.points = Math.min(MAX_POINTS, p.points + INCOME); });
+  flash(r, `💰 Νέος γύρος: όλες πήρατε +${INCOME} πόντους!`);
+  log(r, `💰 +${INCOME} πόντοι σε όλες`);
+}
 function advance(r) {
   if (r.phase === 'offer_r') startSabotage(r);
   else if (r.phase === 'sabotage_r') startReaction(r);
   else if (r.phase === 'reaction_r') startVote(r);
   else if (r.phase === 'vote_r') {
     if (r.reveal && r.reveal.allFound) endGame(r, 'squad', 'Το Squad βρήκε όλες τις Bad Girls! 🕵️');
-    else if (r.round >= 5) endGame(r); else { r.round++; startOffer(r); } }
+    else if (r.round >= 5) endGame(r); else { r.round++; payIncome(r); startOffer(r); } }
 }
 function maybeAutoEnd(r) {
   const f = DONE[r.phase]; const ps = active(r).filter(p => p.connected);
@@ -451,7 +466,7 @@ function playerAction(r, p, m) {
         flash(r, `🔄 Αλλαγή Στόχου! Μια ποινή μεταφέρθηκε στη ${t.name}.`);
       }
       if (p.ability === 'ambush') { if (t === p || t.level < 1) return notify(p, 'Ο στόχος πρέπει να έχει ήδη χειροπέδες.');
-        if (t.level >= Math.min(maxLevel(r), limitOf(t))) return notify(p, 'Η παίκτρια είναι ήδη στο όριό της. Διάλεξε άλλη.'); raise(r, t, maxLevel(r)); notify(t, '🪢 ΑΙΦΝΙΔΙΟ HOGTIE!'); flash(r, `🪢 ΑΙΦΝΙΔΙΟ HOGTIE στη ${t.name}!`); }
+        if (t.level >= Math.min(maxLevel(r), limitOf(t))) return notify(p, 'Η παίκτρια είναι ήδη στο όριό της. Διάλεξε άλλη.'); raise(r, t, maxLevel(r)); notify(t, `🪢 ΑΙΦΝΙΔΙΟ ΔΕΣΙΜΟ: ${statusLabel(t)}!`); flash(r, `🪢 ΑΙΦΝΙΔΙΟ ΔΕΣΙΜΟ στη ${t.name}: ${statusLabel(t)}!`); }
       if (p.ability === 'keyJam') { if (t === p) return; t.jammed = true; notify(p, `🔒 Το επόμενο Κλειδί της ${t.name} θα μπλοκαριστεί.`); }
       p.abilityUsed = true; log(r, `Ικανότητα ${ABILITIES[p.ability].name}: ${p.name} → ${t.name}`);
       break;
