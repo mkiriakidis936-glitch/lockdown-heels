@@ -16,7 +16,9 @@ function secsLeft(st) {
   if (st.paused) return Math.ceil((st.pausedLeft || 0) / 1000);
   return Math.max(0, Math.ceil((st.endsAt - (Date.now() + clockOffset)) / 1000));
 }
+function mmss(ms) { const s = Math.max(0, Math.ceil(ms / 1000)); return Math.floor(s / 60) + ':' + String(s % 60).padStart(2, '0'); }
 function tickTimer(st) {
+  document.querySelectorAll('[data-until]').forEach(el => { el.textContent = mmss(+el.dataset.until - (Date.now() + clockOffset)); });
   const t = $('#timer'); if (!t || !st) return;
   if (!INPUT_PHASES.includes(st.phase)) { t.textContent = ''; return; }
   const s = secsLeft(st); t.textContent = (st.paused ? '⏸ ' : '') + s; t.classList.toggle('hot', s <= 5 && !st.paused);

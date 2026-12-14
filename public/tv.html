@@ -22,9 +22,10 @@ function chip(p) {
     <b>${esc(p.name)}</b>${p.virtual ? ' 🎭' : ''}${p.revealed ? ' 😈' : ''}
     <small>${LV_ICON[p.level]} ${esc(S.LEVELS[p.level])}${p.level === 1 ? ' · ' + esc(p.cuffMode) : ''}</small>
     <small>${FW_ICON[p.footwear]} ${esc(S.FOOTWEAR[p.footwear])}${p.blind ? ' · 🙈' : ''}${p.keys ? ' · 🗝️×' + p.keys : ''}</small>
-    ${p.note ? `<small class="note">${esc(p.note)}</small>` : ''}</div></div>`;
+    ${p.note ? `<small class="note">${esc(p.note)}</small>` : ''}
+    ${p.hogUntil ? `<small class="note">⏱️ λύνεται σε <span data-until="${p.hogUntil}"></span></small>` : ''}</div></div>`;
 }
-const board = () => `<div class="board">${S.players.filter(p => p.inMatch).map(chip).join('')}</div>`;
+const board = () => `${S.seated ? `<p class="safety">${esc(S.seated)}</p>` : ''}<div class="board">${S.players.filter(p => p.inMatch).map(chip).join('')}</div>`;
 
 function render() {
   const s = S; let body = '';
@@ -35,7 +36,7 @@ function render() {
       body = `<div class="lobby"><div class="qrbox"><img src="${s.qr}" alt="QR"><div class="code">${esc(s.code)}</div><small>${esc(s.joinUrl)}</small></div>
       <div><h2>Σκανάρετε το QR & μπείτε!</h2>
       <p>👠 Dress code: βάλτε μπροστά σας τα παπούτσια/σαγιονάρες σας. Χειροπέδες, σχοινιά & μάσκες στο κέντρο.</p>
-      <p class="muted small">🛑 Κάθε κινητό έχει κουμπί STOP · Χειροπέδες με γρήγορη απασφάλιση · Ψαλίδι ασφαλείας δίπλα · Hogtie πάντα σε άνετη στάση, ποτέ τίποτα γύρω από τον λαιμό.</p>
+      <p class="muted small">🛑 Κάθε κινητό έχει κουμπί STOP · 🚧 Κάθε παίκτρια ορίζει τα όριά της · Χειροπέδες με γρήγορη απασφάλιση, κλειδιά στο τραπέζι · Ψαλίδι ασφαλείας δίπλα · 🪑 Όποια είναι δεμένη στα πόδια μένει καθιστή · Hogtie μόνο σε καναπέ/στρώμα, χαλαρό, με όριο χρόνου, ποτέ τίποτα γύρω από τον λαιμό, ποτέ μόνη της.</p>
       <div class="board">${s.players.map(p => `<div class="chip${p.connected ? '' : ' off'}">${avatarHTML(p, 44)}<div><b>${esc(p.name)}</b>${p.virtual ? ' 🎭' : ''}<small>${p.connected ? '🟢 Έτοιμη στο Δίκτυο' : '⚪ Εκτός'}</small></div></div>`).join('') || '<p class="muted">Περιμένουμε τις πρώτες παίκτριες…</p>'}</div></div></div>`;
       break;
     case 'offer':
@@ -86,7 +87,7 @@ function render() {
   $('#app').innerHTML = head + `<main>${body}</main>`;
   tickTimer(S);
   const al = $('#alert');
-  if (s.alert) { al.innerHTML = `🛑 ΠΑΥΣΗ ΑΣΦΑΛΕΙΑΣ<small>Η ${esc(s.alert.name)} πάτησε STOP. Λύστε την αμέσως.</small>`; al.classList.remove('hidden'); }
+  if (s.alert) { al.innerHTML = `🛑 ΠΑΥΣΗ ΑΣΦΑΛΕΙΑΣ<small>Η ${esc(s.alert.name)} ${esc(s.alert.reason || 'πάτησε STOP')}. Πηγαίνετε σε αυτήν αμέσως.</small>`; al.classList.remove('hidden'); }
   else al.classList.add('hidden');
   if (freshEvt(s.flash, lastFlash)) showFlash(s.flash.text);
   if (s.flash) lastFlash = s.flash.at;

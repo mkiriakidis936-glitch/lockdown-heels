@@ -47,9 +47,9 @@ function curHTML() {
 function rosterHTML() {
   const pts = Object.fromEntries(S.priv.map(x => [x.pid, x.points]));
   return S.players.map(p => `<div class="rc lv${p.level}">
-    <div class="rh">${avatarHTML(p, 36)}<b>${esc(p.name)}${p.virtual ? ' 🎭' : ''}</b>${p.inMatch ? `<small>⚡${pts[p.pid]}</small>` : '<em class="muted">θεατής</em>'}<span class="dot ${p.connected ? 'on' : ''}"></span></div>
-    <label>Δέσιμο<select data-pid="${p.pid}" data-pf="level">${S.LEVELS.map((l, i) => `<option value="${i}" ${i === p.level ? 'selected' : ''} ${i === 3 && !S.settings.hogtie ? 'disabled' : ''}>${LV_ICON[i]} ${l}</option>`).join('')}</select></label>
-    <label>Χειροπέδες<select data-pid="${p.pid}" data-pf="cuffMode">${S.CUFF_MODES.map(c => `<option ${c === p.cuffMode ? 'selected' : ''}>${c}</option>`).join('')}</select></label>
+    <div class="rh">${avatarHTML(p, 36)}<b>${esc(p.name)}${p.virtual ? ' 🎭' : ''}</b><small title="Όριο παίκτριας">🚧≤${LV_ICON[p.limit]}${p.noBack ? ' ✋πίσω' : ''}</small>${p.hogUntil ? `<small class="warn">⏱️<span data-until="${p.hogUntil}"></span></small>` : ''}${p.checkPending ? '<small class="warn">🙋 έλεγχος…</small>' : ''}${p.inMatch ? `<small>⚡${pts[p.pid]}</small>` : '<em class="muted">θεατής</em>'}<span class="dot ${p.connected ? 'on' : ''}"></span></div>
+    <label>Δέσιμο<select data-pid="${p.pid}" data-pf="level">${S.LEVELS.map((l, i) => `<option value="${i}" ${i === p.level ? 'selected' : ''} ${(i === 3 && !S.settings.hogtie) || i > p.limit ? 'disabled' : ''}>${LV_ICON[i]} ${l}</option>`).join('')}</select></label>
+    <label>Χειροπέδες<select data-pid="${p.pid}" data-pf="cuffMode">${S.CUFF_MODES.map(c => `<option ${c === p.cuffMode ? 'selected' : ''} ${c === 'Πίσω' && p.noBack ? 'disabled' : ''}>${c}</option>`).join('')}</select></label>
     <label>Υποδήματα<select data-pid="${p.pid}" data-pf="fw">${S.FOOTWEAR.map((f, i) => `<option value="${i}" ${i === p.footwear ? 'selected' : ''}>${FW_ICON[i]} ${f}</option>`).join('')}</select></label>
     <div class="row"><button data-h="player" data-pid="${p.pid}" data-k="blind" data-v="${p.blind ? 0 : 1}">${p.blind ? '🙈 Μάσκα ON' : '👁 Μάσκα OFF'}</button>
       <button data-h="player" data-pid="${p.pid}" data-k="keys" data-v="-1">🗝️−</button><span>🗝️${p.keys}</span><button data-h="player" data-pid="${p.pid}" data-k="keys" data-v="1">🗝️+</button>
@@ -70,7 +70,7 @@ function render() {
   const isIn = INPUT_PHASES.includes(S.phase);
   sec('hbar', [S.phase, S.round, S.paused, S.alert, S.code], () => {
     const next = S.phase === 'lobby' ? '▶ Έναρξη Παρτίδας' : S.phase === 'end' ? '🔁 Νέα Παρτίδα (Ίδια Παρέα)' : isIn ? '⏭ Λήξη Φάσης & Αποτέλεσμα' : (S.phase === 'vote_r' && (S.round >= 5 || (S.reveal && S.reveal.allFound))) ? '🏁 Τελικό Αποτέλεσμα' : '▶ Επόμενη Φάση';
-    return `${S.alert ? `<div class="banner" style="width:100%">🛑 STOP ΑΣΦΑΛΕΙΑΣ από ${esc(S.alert.name)}. Λύστε την, μετά πατήστε «Συνέχεια».</div>` : ''}
+    return `${S.alert ? `<div class="banner" style="width:100%">🛑 ΣΥΝΑΓΕΡΜΟΣ ΑΣΦΑΛΕΙΑΣ: η ${esc(S.alert.name)} ${esc(S.alert.reason || 'πάτησε STOP')}. Πηγαίνετε σε αυτήν, λύστε την, μετά πατήστε «Συνέχεια».</div>` : ''}
     <div class="ph"><b>${esc(S.code)}</b> · ${S.round ? `Γύρος ${S.round}/5 · ` : ''}${PHASE_NAME[S.phase]}</div><div id="timer" class="timer sm"></div>
     <button class="primary" data-h="next">${next}</button><button data-h="pause">${S.paused ? '▶ Συνέχεια' : '⏸ Παύση'}</button>
     <button data-h="time" data-s="10" ${isIn ? '' : 'disabled'}>+10s</button><button data-h="time" data-s="-5" ${isIn ? '' : 'disabled'}>−5s</button>
@@ -87,6 +87,8 @@ function render() {
   sec('hfoot', [S.settings], () => `<div class="card"><b>⚙️ Παρτίδα</b><div class="row" style="margin:.5rem 0">
     <button data-h="newMatch">🔁 Νέα Παρτίδα</button><button class="danger" data-h="releaseAll">🆘 Λύση Όλων</button><button data-h="reset">♻️ Reset Room</button></div>
     <label class="chk"><input type="checkbox" data-hs="hogtie" ${S.settings.hogtie ? 'checked' : ''}> Επιτρέπεται Hogtie (Επίπεδο 3)</label>
+    <label>⏱️ Μέγιστος χρόνος Hogtie <select data-hs="hogMax">${[3, 5, 10].map(v => `<option value="${v}" ${S.settings.hogMax === v ? 'selected' : ''}>${v} λεπτά</option>`).join('')}</select></label>
+    <small class="muted">Στο Hogtie το κινητό ρωτάει «Είσαι ΟΚ;» κάθε 2'. Χωρίς απάντηση σε 45" → παύση & συναγερμός.</small>
     <label>Bad Girls <select data-hs="bad">${['auto', '1', '2'].map(v => `<option value="${v}" ${S.settings.bad === v ? 'selected' : ''}>${v === 'auto' ? 'Αυτόματα (7+ → 2)' : v}</option>`).join('')}</select></label></div>`);
   sec('hlog', [S.log], () => `<div class="card"><b>📜 Ιστορικό</b><div class="log">${S.log.map(l => `<div>${esc(l)}</div>`).join('')}</div></div>`);
   tickTimer(S);
@@ -114,5 +116,6 @@ document.addEventListener('change', e => {
   if (t.dataset.hs === 'card') socket.emit('host', { t: 'card', i: t.value === '' ? null : Number(t.value) });
   if (t.dataset.hs === 'hogtie') socket.emit('host', { t: 'settings', hogtie: t.checked });
   if (t.dataset.hs === 'bad') socket.emit('host', { t: 'settings', bad: t.value });
+  if (t.dataset.hs === 'hogMax') socket.emit('host', { t: 'settings', hogMax: Number(t.value) });
 });
 </script></body></html>

@@ -44,7 +44,8 @@ const statusLabel = p => LEVELS[p.level] + (p.level === 1 ? ` (${p.cuffMode})` :
 function freshStats() {
   return { points: 100, level: 0, cuffMode: 'Μπροστά', footwear: 0, blind: false, keys: 0, abilityUsed: false, jammed: false,
     penalties: 0, hogStep: 0, prevLevel: 0, note: '', offer: 0, locked: false, lockedAt: 0, vote: null, action: null,
-    reaction: null, spy: null, offeredTotal: 0, keysEarned: 0, role: null, ability: null, msg: null, revealed: false };
+    reaction: null, spy: null, offeredTotal: 0, keysEarned: 0, role: null, ability: null, msg: null, revealed: false,
+    hogSince: 0, checkAt: 0, checkPending: 0, checkAlerted: false };
 }
 function makeCode() { const L = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789'; let c; do { c = Array.from({ length: 4 }, () => rand(L)).join(''); } while (rooms[c]); return c; }
 function validPhoto(s) { return typeof s === 'string' && s.length < 60000 && /^data:image\/(jpeg|png|webp);base64,[A-Za-z0-9+/=]+$/.test(s) ? s : null; }
@@ -56,7 +57,7 @@ async function createRoom(origin, hostKey) {
   const qr = await QRCode.toDataURL(joinUrl, { margin: 1, width: 480 });
   const r = { code, origin: o, hostKey, joinUrl, qr, phase: 'lobby', round: 0, step: 0, endsAt: 0, paused: false, pausedLeft: null,
     alert: null, flash: null, players: {}, order: [], card: null, nextCard: null, used: [], target: 0, reveal: null, events: [],
-    log: [], seq: null, reactStart: 0, settings: { hogtie: true, bad: 'auto' }, winner: null, rescue: null,
+    log: [], seq: null, reactStart: 0, settings: { hogtie: true, bad: 'auto', hogMax: 5 }, winner: null, rescue: null,
     lastVotes: {}, totalVotes: {}, touched: Date.now() };
   rooms[code] = r;
   return r;
@@ -66,13 +67,27 @@ const log = (r, t) => { r.log.unshift(`Γ${r.round || 0} · ${t}`); r.log = r.lo
 const notify = (p, text) => { p.msg = { text, at: Date.now() }; };
 const flash = (r, text) => { r.flash = { text, at: Date.now() }; };
 
+// ---------- ΑΣΦΑΛΕΙΑ ----------
+const CHECK_EVERY = Number(process.env.CHECK_EVERY_MS) || 2 * 60 * 1000;   // έλεγχος «Είσαι ΟΚ;» κάθε 2' στο Hogtie
+const CHECK_GRACE = Number(process.env.CHECK_GRACE_MS) || 45 * 1000;       // χωρίς απάντηση σε 45" → παύση & συναγερμός
+const MINUTE = Number(process.env.MINUTE_MS) || 60000; // μόνο για δοκιμές
+const limitOf = p => (p.limit == null ? 3 : p.limit);
+const safeCuff = (p, mode) => (mode === 'Πίσω' && p.noBack ? 'Μπροστά' : mode);
+// Δεμένοι αστράγαλοι, Hogtie ή χειροπέδες πίσω = κίνδυνος πτώσης → πάντα καθιστή
+const mustSit = p => p.level >= 2 || (p.level === 1 && p.cuffMode === 'Πίσω');
+const hogUntil = (r, p) => (p.level === 3 && !p.virtual && p.hogSince ? p.hogSince + r.settings.hogMax * MINUTE : 0);
+
 function setLevel(r, p, lvl, extra = {}) {
-  lvl = Math.max(0, Math.min(maxLevel(r), lvl));
+  lvl = Math.max(0, Math.min(maxLevel(r), limitOf(p), lvl));
   if (lvl > p.level) { p.penalties++; if (extra.note) p.note = extra.note; }
-  if (lvl === 3 && p.level !== 3) { p.prevLevel = p.level; p.hogStep = r.step; }
+  if (lvl === 3 && p.level !== 3) {
+    p.prevLevel = p.level; p.hogStep = r.step;
+    p.hogSince = Date.now(); p.checkAt = Date.now() + CHECK_EVERY; p.checkPending = 0; p.checkAlerted = false;
+  }
+  if (lvl !== 3) { p.hogSince = 0; p.checkPending = 0; p.checkAlerted = false; }
   p.level = lvl;
   if (lvl === 0) { p.note = ''; p.cuffMode = 'Μπροστά'; }
-  if (extra.cuffMode) p.cuffMode = extra.cuffMode;
+  if (extra.cuffMode) p.cuffMode = safeCuff(p, extra.cuffMode);
   if (extra.fw != null) p.footwear = extra.fw;
 }
 const raise = (r, p, min, extra) => setLevel(r, p, Math.max(p.level, min), extra);
@@ -278,7 +293,8 @@ function endGame(r, team, reason) {
 }
 function checkLockdown(r) {
   const sq = active(r).filter(p => p.role === 'squad');
-  if (sq.length && sq.every(p => p.level >= 2)) { endGame(r, 'bad', 'Απόλυτο Lockdown! Όλο το Squad είναι δεμένο.'); return true; }
+  // Όποια έχει όριο «μόνο χειροπέδες» μετράει ως πλήρως δεμένη όταν φτάσει στο όριό της
+  if (sq.length && sq.every(p => p.level >= Math.min(2, limitOf(p)))) { endGame(r, 'bad', 'Απόλυτο Lockdown! Όλο το Squad είναι δεμένο.'); return true; }
   return false;
 }
 function endPhase(r) {
@@ -307,6 +323,12 @@ function reactionRule(r) {
   if (ps.some(p => p.blind)) parts.push('Όσες φορούν μάσκα παίζουν με τις οδηγίες της διπλανής τους.');
   return parts.join(' ') || 'Όλες όρθιες! Οι 2 πιο γρήγορες κερδίζουν Κλειδί.';
 }
+function seatedLine(r) {
+  const s = active(r).filter(p => !p.virtual && mustSit(p)).map(p => p.name);
+  return s.length ? `🪑 ΑΣΦΑΛΕΙΑ: ${s.join(', ')} μένουν ΚΑΘΙΣΤΕΣ (δεμένες = ποτέ όρθιες, ποτέ περπάτημα).` : '';
+}
+function fullRule(r) { return [seatedLine(r), reactionRule(r)].filter(Boolean).join(' ');
+}
 
 // ---------- VIEWS ----------
 function common(r) {
@@ -316,15 +338,18 @@ function common(r) {
     paused: r.paused, pausedLeft: r.pausedLeft, alert: r.alert, flash: r.flash, settings: r.settings, LEVELS, FOOTWEAR, CUFF_MODES,
     card: r.card && { t: r.card.t, cmd: r.card.cmd, max: r.card.max, rule: r.card.rule || null, fail: r.card.fail, target: r.target },
     done: f ? ps.filter(f).length : 0, total: ps.length, reveal: r.reveal, events: r.events,
-    rule: r.phase === 'reaction' ? reactionRule(r) : null,
+    rule: r.phase === 'reaction' ? fullRule(r) : null,
+    seated: ['lobby', 'end'].includes(r.phase) ? '' : seatedLine(r),
     rescue: r.rescue && r.players[r.rescue] ? r.players[r.rescue].name : null,
     winner: r.phase === 'end' ? r.winner : null,
     players: list(r).map(p => ({ pid: p.pid, name: p.name, avatar: p.avatar, connected: p.connected, inMatch: p.inMatch,
-      level: p.level, cuffMode: p.cuffMode, footwear: p.footwear, blind: p.blind, keys: p.keys, virtual: p.virtual, note: p.note, revealed: p.revealed })),
+      level: p.level, cuffMode: p.cuffMode, footwear: p.footwear, blind: p.blind, keys: p.keys, virtual: p.virtual, note: p.note, revealed: p.revealed,
+      limit: limitOf(p), noBack: !!p.noBack, hogUntil: hogUntil(r, p), checkPending: !!p.checkPending })),
   };
 }
 function meView(r, p) {
-  return { partners: partners(r, p), revealed: p.revealed, moves: movesFor(p), pid: p.pid, name: p.name, avatar: p.avatar, virtual: p.virtual, inMatch: p.inMatch, role: p.role, points: p.points,
+  return { partners: partners(r, p), revealed: p.revealed, moves: movesFor(p),
+    limit: limitOf(p), noBack: !!p.noBack, hogUntil: hogUntil(r, p), checkPending: !!p.checkPending, mustSit: !p.virtual && mustSit(p), pid: p.pid, name: p.name, avatar: p.avatar, virtual: p.virtual, inMatch: p.inMatch, role: p.role, points: p.points,
     level: p.level, cuffMode: p.cuffMode, footwear: p.footwear, blind: p.blind, keys: p.keys, note: p.note, penalties: p.penalties,
     ability: p.ability, abilityInfo: p.ability ? ABILITIES[p.ability] : null, abilityUsed: p.abilityUsed, offer: p.offer,
     locked: p.locked, action: !!p.action, reaction: p.reaction, vote: p.vote, spy: p.spy, msg: p.msg };
@@ -359,7 +384,7 @@ function hostAction(r, m) {
       const p = r.players[m.pid]; if (!p) return;
       if (m.kick) { delete r.players[p.pid]; r.order = r.order.filter(x => x !== p.pid); if (p.sid) io.to(p.sid).emit('gone'); log(r, `${p.name} αφαιρέθηκε`); return; }
       if (m.level !== undefined) { setLevel(r, p, clamp(m.level, 0, 3)); log(r, `Host: ${p.name} → ${statusLabel(p)}`); }
-      if (CUFF_MODES.includes(m.cuffMode)) p.cuffMode = m.cuffMode;
+      if (CUFF_MODES.includes(m.cuffMode)) p.cuffMode = safeCuff(p, m.cuffMode);
       if (m.fw !== undefined) p.footwear = clamp(m.fw, 0, FOOTWEAR.length - 1);
       if (m.blind !== undefined) p.blind = !!m.blind;
       if (m.keys) p.keys = Math.max(0, p.keys + clamp(m.keys, -1, 1));
@@ -370,6 +395,7 @@ function hostAction(r, m) {
     case 'settings':
       if (m.hogtie !== undefined) { r.settings.hogtie = !!m.hogtie; if (!r.settings.hogtie) list(r).forEach(p => { if (p.level === 3) setLevel(r, p, 2); }); }
       if (['auto', '1', '2'].includes(m.bad)) r.settings.bad = m.bad;
+      if ([3, 5, 10].includes(Number(m.hogMax))) r.settings.hogMax = Number(m.hogMax);
       break;
   }
 }
@@ -424,14 +450,52 @@ function playerAction(r, p, m) {
         [p.footwear, t.footwear] = [t.footwear, p.footwear];
         flash(r, `🔄 Αλλαγή Στόχου! Μια ποινή μεταφέρθηκε στη ${t.name}.`);
       }
-      if (p.ability === 'ambush') { if (t === p || t.level < 1) return notify(p, 'Ο στόχος πρέπει να έχει ήδη χειροπέδες.'); raise(r, t, maxLevel(r)); notify(t, '🪢 ΑΙΦΝΙΔΙΟ HOGTIE!'); flash(r, `🪢 ΑΙΦΝΙΔΙΟ HOGTIE στη ${t.name}!`); }
+      if (p.ability === 'ambush') { if (t === p || t.level < 1) return notify(p, 'Ο στόχος πρέπει να έχει ήδη χειροπέδες.');
+        if (t.level >= Math.min(maxLevel(r), limitOf(t))) return notify(p, 'Η παίκτρια είναι ήδη στο όριό της. Διάλεξε άλλη.'); raise(r, t, maxLevel(r)); notify(t, '🪢 ΑΙΦΝΙΔΙΟ HOGTIE!'); flash(r, `🪢 ΑΙΦΝΙΔΙΟ HOGTIE στη ${t.name}!`); }
       if (p.ability === 'keyJam') { if (t === p) return; t.jammed = true; notify(p, `🔒 Το επόμενο Κλειδί της ${t.name} θα μπλοκαριστεί.`); }
       p.abilityUsed = true; log(r, `Ικανότητα ${ABILITIES[p.ability].name}: ${p.name} → ${t.name}`);
       break;
     }
-    case 'stop': pause(r); r.alert = { name: p.name, at: Date.now() }; log(r, `🛑 STOP από ${p.name}`); break;
+    case 'stop': pause(r); r.alert = { name: p.name, at: Date.now(), reason: 'πάτησε STOP' }; log(r, `🛑 STOP από ${p.name}`); break;
+    case 'imok':
+      if (!p.checkPending) return 'quiet';
+      p.checkPending = 0; p.checkAlerted = false; p.checkAt = Date.now() + CHECK_EVERY;
+      if (r.alert && r.alert.name === p.name && r.alert.check) { r.alert = null; resume(r); }
+      log(r, `👍 ${p.name}: είμαι ΟΚ`); break;
+    case 'limits': {
+      const inGame = p.inMatch && !['lobby', 'end'].includes(r.phase);
+      let lim = clamp(Math.round(m.limit), 1, 3);
+      if (inGame && lim > limitOf(p)) lim = limitOf(p);   // μέσα στο παιχνίδι τα όρια μόνο χαμηλώνουν
+      p.limit = lim;
+      p.noBack = inGame ? (p.noBack || !!m.noBack) : !!m.noBack;
+      if (p.level > lim) { setLevel(r, p, lim); flash(r, `🚧 Η ${p.name} χαμήλωσε τα όριά της: λύστε τη σε «${statusLabel(p)}».`); }
+      if (p.noBack && p.level === 1 && p.cuffMode === 'Πίσω') { p.cuffMode = 'Μπροστά'; flash(r, `🚧 ${p.name}: περάστε τις χειροπέδες ΜΠΡΟΣΤΑ.`); }
+      notify(p, '✅ Τα όριά σου αποθηκεύτηκαν.'); log(r, `Όρια ${p.name}: μέχρι ${LEVELS[lim]}${p.noBack ? ', όχι πίσω' : ''}`);
+      break;
+    }
     case 'again': flash(r, `🔁 Η ${p.name} θέλει νέα παρτίδα!`); break;
   }
+}
+
+// Τρέχει σε πραγματικό χρόνο, ακόμα και με το παιχνίδι σε παύση
+function safetyTick(r, now) {
+  let changed = false;
+  list(r).forEach(p => {
+    if (p.level !== 3 || p.virtual || !p.hogSince) return;
+    if (now >= hogUntil(r, p)) {
+      setLevel(r, p, 2);
+      notify(p, '⏱️ Έληξε ο μέγιστος χρόνος Hogtie. Σε λύνουν τώρα.');
+      flash(r, `⏱️ ΟΡΙΟ ΧΡΟΝΟΥ: λύστε ΤΩΡΑ το Hogtie της ${p.name}!`);
+      log(r, `⏱️ Αυτόματη λήξη Hogtie (${r.settings.hogMax}'): ${p.name}`); changed = true; return;
+    }
+    if (!p.checkPending && now >= p.checkAt) { p.checkPending = now; notify(p, '🙋 Έλεγχος ασφαλείας: είσαι ΟΚ;'); changed = true; }
+    else if (p.checkPending && !p.checkAlerted && now - p.checkPending > CHECK_GRACE) {
+      p.checkAlerted = true; pause(r);
+      r.alert = { name: p.name, at: now, reason: 'δεν απάντησε στον έλεγχο ασφαλείας', check: true };
+      log(r, `⚠️ ${p.name}: χωρίς απάντηση στο «Είσαι ΟΚ;»`); changed = true;
+    }
+  });
+  return changed;
 }
 
 // ---------- SOCKETS ----------
@@ -475,7 +539,7 @@ io.on('connection', socket => {
       if (!name || !m.adult) return cb({ ok: false, error: 'Γράψε ψευδώνυμο και επιβεβαίωσε ότι είσαι 18+.' });
       if (list(r).length >= 12) return cb({ ok: false, error: 'Το δωμάτιο είναι γεμάτο (12).' });
       p = { pid: crypto.randomUUID(), name, avatar: String(m.avatar || '💃').slice(0, 4), photo: validPhoto(m.photo),
-        virtual: !!m.virtual, inMatch: false, connected: true, sid: null, ...freshStats() };
+        virtual: !!m.virtual, limit: m.limit == null ? 2 : clamp(Math.round(m.limit), 1, 3), noBack: !!m.noBack, inMatch: false, connected: true, sid: null, ...freshStats() };
       r.players[p.pid] = p; r.order.push(p.pid); log(r, `${name} μπήκε στο δίκτυο`);
     }
     p.sid = socket.id; p.connected = true;
@@ -503,6 +567,7 @@ setInterval(() => {
   const now = Date.now();
   for (const r of Object.values(rooms)) {
     if (INPUT.includes(r.phase) && !r.paused && r.endsAt && now >= r.endsAt) { endPhase(r); sync(r); }
+    if (safetyTick(r, now)) sync(r);
     if (now - r.touched > 12 * 3600 * 1000) delete rooms[r.code];
   }
 }, 250);
