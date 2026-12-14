@@ -4,7 +4,7 @@
 <body class="host"><div id="app"></div><div id="flash" class="flash hidden"></div>
 <script src="/socket.io/socket.io.js"></script><script src="/common.js"></script>
 <script>
-const socket = io(); let S = null, showPriv = false, lastFlash = 0; const K = {};
+const socket = io(); let S = null, showPriv = false, lastFlash = 0, alarmT = null; const K = {};
 const resetKeys = () => { for (const k in K) delete K[k]; };
 function sec(id, key, fn) { const el = document.getElementById(id); if (!el) return; const k = JSON.stringify(key); if (K[id] === k) return; K[id] = k; el.innerHTML = fn(); }
 const pname = pid => { const p = S.players.find(x => x.pid === pid); return p ? esc(p.name) : '?'; };
@@ -68,13 +68,14 @@ function privHTML() {
 }
 function render() {
   const isIn = INPUT_PHASES.includes(S.phase);
-  sec('hbar', [S.phase, S.round, S.paused, S.alert, S.code], () => {
+  sec('hbar', [S.phase, S.round, S.paused, S.alert, S.code, S.showRules], () => {
     const next = S.phase === 'lobby' ? '▶ Έναρξη Παρτίδας' : S.phase === 'end' ? '🔁 Νέα Παρτίδα (Ίδια Παρέα)' : isIn ? '⏭ Λήξη Φάσης & Αποτέλεσμα' : (S.phase === 'vote_r' && (S.round >= 5 || (S.reveal && S.reveal.allFound))) ? '🏁 Τελικό Αποτέλεσμα' : '▶ Επόμενη Φάση';
     return `${S.alert ? `<div class="banner" style="width:100%">🛑 ΣΥΝΑΓΕΡΜΟΣ ΑΣΦΑΛΕΙΑΣ: η ${esc(S.alert.name)} ${esc(S.alert.reason || 'πάτησε STOP')}. Πηγαίνετε σε αυτήν, λύστε την, μετά πατήστε «Συνέχεια».</div>` : ''}
     <div class="ph"><b>${esc(S.code)}</b> · ${S.round ? `Γύρος ${S.round}/5 · ` : ''}${PHASE_NAME[S.phase]}</div><div id="timer" class="timer sm"></div>
     <button class="primary" data-h="next">${next}</button><button data-h="pause">${S.paused ? '▶ Συνέχεια' : '⏸ Παύση'}</button>
     <button data-h="time" data-s="10" ${isIn ? '' : 'disabled'}>+10s</button><button data-h="time" data-s="-5" ${isIn ? '' : 'disabled'}>−5s</button>
-    <button data-h="endNow" ${isIn ? '' : 'disabled'}>⏹ Άμεση Λήξη</button><button data-h="repeat" ${isIn ? '' : 'disabled'}>↺ Επανάληψη</button>`;
+    <button data-h="endNow" ${isIn ? '' : 'disabled'}>⏹ Άμεση Λήξη</button><button data-h="repeat" ${isIn ? '' : 'disabled'}>↺ Επανάληψη</button>
+    <button data-h="rules" class="${S.showRules ? 'primary' : ''}">📖 ${S.showRules ? 'Κλείσιμο οδηγιών' : 'Οδηγίες στην TV'}</button>`;
   });
   sec('hcur', [S.phase, S.round, S.card, S.reveal, S.events, S.done, S.total, S.seq, S.winner], curHTML);
   sec('hroster', [S.players, S.priv.map(p => p.points), S.settings.hogtie], rosterHTML);
@@ -92,6 +93,8 @@ function render() {
     <label>Bad Girls <select data-hs="bad">${['auto', '1', '2'].map(v => `<option value="${v}" ${S.settings.bad === v ? 'selected' : ''}>${v === 'auto' ? 'Αυτόματα (7+ → 2)' : v}</option>`).join('')}</select></label></div>`);
   sec('hlog', [S.log], () => `<div class="card"><b>📜 Ιστορικό</b><div class="log">${S.log.map(l => `<div>${esc(l)}</div>`).join('')}</div></div>`);
   tickTimer(S);
+  if (S.alert && !alarmT) { SFX.play('alarm'); alarmT = setInterval(() => SFX.play('alarm'), 4000); }
+  if (!S.alert && alarmT) { clearInterval(alarmT); alarmT = null; }
   if (freshEvt(S.flash, lastFlash)) showFlash(S.flash.text);
   if (S.flash) lastFlash = S.flash.at;
 }

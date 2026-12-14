@@ -7,7 +7,7 @@
 let code = (new URLSearchParams(location.search).get('room') || '').toUpperCase();
 const socket = io();
 let S = null, me = null, joined = false, lastKey = '', lastPhase = '', lastMsg = 0, lastFlash = 0, offerT;
-let offerVal = 0, sab = { type: null, target: '', target2: '', mode: 'Μπροστά' }, seqIn = [], showRole = false, modal = null;
+let checkT = null, offerVal = 0, sab = { type: null, target: '', target2: '', mode: 'Μπροστά' }, seqIn = [], showRole = false, modal = null;
 const AVATARS = ['💃','👠','🩴','👑','🦄','🍸','💋','🌸','🔥','✨','🐆','🎀'];
 const form = { name: '', avatar: '💃', photo: null, adult: false, virtual: false, limit: 2, noBack: false };
 const LIMIT_OPTS = [[1, '🔗 Μέχρι χειροπέδες'], [2, '🪢 Μέχρι σχοινί αστραγάλων'], [3, '⛓️ Δέχομαι και Hogtie']];
@@ -38,6 +38,8 @@ function onUpdate() {
     lastPhase = ph; seqIn = []; sab = { type: null, target: '', target2: '', mode: 'Μπροστά' }; offerVal = me.offer || 0; modal = null;
     if (INPUT_PHASES.includes(S.phase)) vib(80);
   }
+  if (me.checkPending && !checkT) { SFX.play('check'); vib([300, 100, 300]); checkT = setInterval(() => { SFX.play('check'); vib([300, 100, 300]); }, 3000); }
+  if (!me.checkPending && checkT) { clearInterval(checkT); checkT = null; }
   render();
 }
 
@@ -92,7 +94,7 @@ function reactBody() {
   <button class="ghost full" data-a="clr">↺ Σβήσιμο</button>`;
 }
 function body() {
-  if (S.phase === 'lobby') return `<div class="center" style="min-height:50vh"><div>${avatarHTML(me, 110)}<h2>Είσαι μέσα, ${esc(me.name)}!</h2><p>${S.players.length} παίκτριες στο δίκτυο</p><p class="muted">Βάλε μπροστά σου τα παπούτσια/σαγιονάρες σου. Περιμένουμε τον Host…</p></div></div>`;
+  if (S.phase === 'lobby') return `<div class="center" style="min-height:50vh"><div>${avatarHTML(me, 110)}<h2>Είσαι μέσα, ${esc(me.name)}!</h2><p>${S.players.length} παίκτριες στο δίκτυο</p><p class="muted">Βάλε μπροστά σου τα παπούτσια/σαγιονάρες σου. Περιμένουμε τον Host…</p><button class="primary" data-a="openRules">📖 Πώς παίζεται</button></div></div>`;
   if (!me.inMatch) return `<div class="center" style="min-height:50vh"><div><h2>Η παρτίδα τρέχει</h2><p class="muted">Θα μπεις στην επόμενη.</p></div></div>`;
   switch (S.phase) {
     case 'offer': { const max = Math.min(S.card.max, me.points); offerVal = Math.min(offerVal, max);
@@ -140,6 +142,7 @@ function limitsHTML() {
 }
 function modalHTML() {
   if (modal === 'limits') return limitsHTML();
+  if (modal === 'rules') return `<div class="modal" data-a="close"><div><h3>📖 Πώς παίζεται</h3>${rulesHTML()}<button class="ghost full" data-a="close">Κλείσιμο</button></div></div>`;
   let title, l, act;
   if (modal === 'key') { title = '🗝️ Ποια λύνεις (−1 επίπεδο);'; l = S.players.filter(p => p.inMatch && p.level > 0); act = 'useKey'; }
   else {
@@ -162,7 +165,7 @@ function render(force) {
     <div id="timer" class="timer sm"></div></header>
   ${me.inMatch ? `<div class="mystatus lv${me.level}">${LV_ICON[me.level]} <b>${esc(S.LEVELS[me.level])}</b>${me.level === 1 ? ' · ' + esc(me.cuffMode) : ''} · ${FW_ICON[me.footwear]} ${esc(S.FOOTWEAR[me.footwear])}${me.blind ? ' · 🙈 Μάσκα' : ''}${me.virtual ? ' · 🎭 εικονικά' : ''}${me.revealed ? ' · 😈 Αποκαλύφθηκες' : ''}${me.hogUntil ? ` · ⏱️ <span data-until="${me.hogUntil}"></span>` : ''}${me.mustSit ? '<br><b>🪑 Μένεις ΚΑΘΙΣΤΗ: ποτέ όρθια, ποτέ περπάτημα.</b>' : ''}${me.note ? `<br><small class="muted">${esc(me.note)}</small>` : ''}</div>` : ''}
   <main>${body()}</main>
-  <footer class="pbar">${live && me.keys ? `<button data-a="openKey">🗝️ Κλειδί ×${me.keys}</button>` : ''}${live && !me.abilityUsed && me.abilityInfo ? `<button class="ability" data-a="openAbility">✨ Ικανότητα</button>` : ''}<button data-a="openLimits">🚧 Όρια</button><button class="stop" data-a="stop">🛑 STOP</button></footer>
+  <footer class="pbar">${live && me.keys ? `<button data-a="openKey">🗝️ Κλειδί ×${me.keys}</button>` : ''}${live && !me.abilityUsed && me.abilityInfo ? `<button class="ability" data-a="openAbility">✨ Ικανότητα</button>` : ''}<button data-a="openRules" title="Πώς παίζεται">📖</button><button data-a="openLimits">🚧 Όρια</button><button class="stop" data-a="stop">🛑 STOP</button></footer>
   ${me.checkPending ? checkHTML() : modal ? modalHTML() : ''}`;
   tickTimer(S);
 }
@@ -186,6 +189,7 @@ document.addEventListener('click', e => {
     case 'openKey': modal = 'key'; break;
     case 'openAbility': modal = 'ability'; break;
     case 'openLimits': modal = 'limits'; break;
+    case 'openRules': modal = 'rules'; break;
     case 'saveLimits': socket.emit('player', { t: 'limits', limit: +$('#lim').value, noBack: $('#noback').checked }); modal = null; break;
     case 'imok': socket.emit('player', { t: 'imok' }); return;
     case 'close': if (b.classList.contains('modal') && e.target !== b) return; modal = null; break;

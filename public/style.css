@@ -101,4 +101,28 @@ label.chk{display:flex!important;gap:.6rem;align-items:flex-start;font-size:.95r
 aside .card{margin-top:0}
 .log{max-height:260px;overflow:auto;font-size:.8rem;color:var(--muted)}
 .priv .bad{color:var(--bad)}.priv .squad{color:var(--ok)}
-.banner{background:var(--bad);padding:.7rem 1rem;font-weight:800;text-align:center;border-radius:10px}
+.banner{background:var(--bad);padding:.7rem 1rem;font-weight:800;text-align:center;border-radius:10px}/* ΟΔΗΓΙΕΣ */
+.rules{display:grid;gap:.4rem;text-align:left}.rules h3{margin:.6rem 0 .2rem;color:var(--gold)}.rules p,.rules li{margin:.25rem 0;line-height:1.4}
+.rules ol{padding-left:1.2rem;margin:.2rem 0}.rules .safe{border-top:1px solid var(--line);margin-top:.4rem}
+.tv .rules{grid-template-columns:1fr 1fr;gap:.4rem 2.5rem;font-size:1.25rem}
+.rules-ov{position:fixed;inset:0;background:#0d0612f5;z-index:55;overflow:auto;padding:2rem 3rem}
+.rules-ov .logo{text-align:center}
+.lobby-how{margin-top:1rem;font-size:1.05rem}.lobby-how b{color:var(--gold)}
+/* ΗΧΟΣ & ANIMATIONS */
+.snd{background:transparent;border:1px solid var(--line);font-size:1.3rem;padding:.4rem .7rem}
+.snd.need{border-color:var(--gold);color:var(--gold);animation:pulse .8s infinite alternate}
+.enter .card{animation:pop .45s cubic-bezier(.2,1.4,.4,1) both}
+.enter .chip{animation:fadeup .4s both}.enter .chip:nth-child(2n){animation-delay:.05s}.enter .chip:nth-child(3n){animation-delay:.1s}
+.enter .bad .verdict,.enter .bad .ctitle{animation:shake .6s .2s both}
+.enter .ok .verdict{animation:glow 1.2s .2s both}
+.enter .sum{animation:count .8s both}
+.enter .seq span{animation:pop .35s both}.enter .seq span:nth-child(2){animation-delay:.12s}.enter .seq span:nth-child(3){animation-delay:.24s}.enter .seq span:nth-child(4){animation-delay:.36s}
+.enter .winner,.enter .awards div,.enter .roles span{animation:fadeup .5s both}
+.enter .awards div:nth-child(2){animation-delay:.15s}.enter .awards div:nth-child(3){animation-delay:.3s}.enter .awards div:nth-child(4){animation-delay:.45s}
+@keyframes pop{from{transform:scale(.7);opacity:0}to{transform:none;opacity:1}}
+@keyframes fadeup{from{transform:translateY(14px);opacity:0}to{transform:none;opacity:1}}
+@keyframes shake{0%,100%{transform:none}20%,60%{transform:translateX(-10px)}40%,80%{transform:translateX(10px)}}
+@keyframes glow{0%{text-shadow:none}50%{text-shadow:0 0 30px var(--ok)}100%{text-shadow:none}}
+@keyframes count{from{transform:scale(1.6);opacity:0}to{transform:none;opacity:1}}
+.alert{animation:blink 1s infinite alternate}@keyframes blink{to{background:#a0002af0}}
+.modal.check>div{border:2px solid var(--gold);text-align:center}

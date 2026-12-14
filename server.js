@@ -56,7 +56,7 @@ async function createRoom(origin, hostKey) {
   const joinUrl = `${o}/play?room=${code}`;
   const qr = await QRCode.toDataURL(joinUrl, { margin: 1, width: 480 });
   const r = { code, origin: o, hostKey, joinUrl, qr, phase: 'lobby', round: 0, step: 0, endsAt: 0, paused: false, pausedLeft: null,
-    alert: null, flash: null, players: {}, order: [], card: null, nextCard: null, used: [], target: 0, reveal: null, events: [],
+    alert: null, flash: null, showRules: false, players: {}, order: [], card: null, nextCard: null, used: [], target: 0, reveal: null, events: [],
     log: [], seq: null, reactStart: 0, settings: { hogtie: true, bad: 'auto', hogMax: 5 }, winner: null, rescue: null,
     lastVotes: {}, totalVotes: {}, touched: Date.now() };
   rooms[code] = r;
@@ -350,7 +350,7 @@ function common(r) {
   const f = DONE[r.phase]; const ps = active(r);
   return {
     code: r.code, joinUrl: r.joinUrl, phase: r.phase, round: r.round, now: Date.now(), endsAt: r.endsAt,
-    paused: r.paused, pausedLeft: r.pausedLeft, alert: r.alert, flash: r.flash, settings: r.settings, LEVELS, FOOTWEAR, CUFF_MODES,
+    paused: r.paused, pausedLeft: r.pausedLeft, alert: r.alert, showRules: r.showRules, flash: r.flash, settings: r.settings, LEVELS, FOOTWEAR, CUFF_MODES,
     card: r.card && { t: r.card.t, cmd: r.card.cmd, max: r.card.max, rule: r.card.rule || null, fail: r.card.fail, target: r.target },
     done: f ? ps.filter(f).length : 0, total: ps.length, reveal: r.reveal, events: r.events,
     rule: r.phase === 'reaction' ? fullRule(r) : null,
@@ -406,6 +406,7 @@ function hostAction(r, m) {
       if (m.points) p.points = clamp(p.points + Number(m.points), 0, 200);
       break;
     }
+    case 'rules': r.showRules = !r.showRules; break;
     case 'releaseAll': list(r).forEach(p => setLevel(r, p, 0)); flash(r, '🔓 SAFETY RELEASE: λύστε όλα τα δεσίματα!'); log(r, 'Safety Release All'); break;
     case 'settings':
       if (m.hogtie !== undefined) { r.settings.hogtie = !!m.hogtie; if (!r.settings.hogtie) list(r).forEach(p => { if (p.level === 3) setLevel(r, p, 2); }); }

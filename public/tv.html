@@ -7,14 +7,35 @@
 <script src="/socket.io/socket.io.js"></script><script src="/common.js"></script>
 <script>
 const code = (new URLSearchParams(location.search).get('room') || '').toUpperCase();
-const socket = io(); let S = null, lastFlash = 0;
+const socket = io(); let S = null, lastFlash = 0, prevKey = '', lastTickS = -1, alarmT = null;
+const SOUND_FOR = { offer: 'phase', sabotage: 'phase', reaction: 'phase', vote: 'phase', sabotage_r: 'ping', end: 'win' };
+function phaseSound(s) {
+  const r = s.reveal;
+  if (s.phase === 'offer_r') return r && r.success ? 'success' : 'fail';
+  if (s.phase === 'reaction_r') return r && r.winners.length ? 'key' : 'ping';
+  if (s.phase === 'vote_r') return !r || !r.victim ? 'ping' : r.role === 'bad' ? 'success' : 'reveal';
+  return SOUND_FOR[s.phase];
+}
+function soundBtn() { return `<button class="snd ${SFX.on && !SFX.ready ? 'need' : ''}" data-snd>${SFX.on ? (SFX.ready ? '🔊' : '🔊 Πάτα για ήχο') : '🔇'}</button>`; }
+document.addEventListener('click', e => {
+  const b = e.target.closest('[data-snd]');
+  // Το κουμπί «Πάτα για ήχο» (class need) μόνο ξεκλειδώνει τον ήχο· μετά λειτουργεί ως on/off
+  if (b) { if (b.classList.contains('need')) SFX.play('ping'); else SFX.toggle(); }
+  setTimeout(() => S && render(), 50);
+});
 socket.on('connect', () => socket.emit('tv:join', { code }, res => {
   if (!res.ok) $('#app').innerHTML = '<div class="center"><div><h1>Δεν βρέθηκε δωμάτιο</h1><p class="muted">Άνοιξε το link «Οθόνη TV» από τη σελίδα Host.</p></div></div>';
 }));
 socket.on('moved', c => location.href = '/tv?room=' + c);
 socket.on('photos', m => { Object.assign(PHOTOS, m); if (S) render(); });
 socket.on('tv', st => { S = st; syncClock(st); render(); });
-setInterval(() => tickTimer(S), 250);
+setInterval(() => {
+  tickTimer(S);
+  if (!S || !INPUT_PHASES.includes(S.phase) || S.paused) return;
+  const s = secsLeft(S);
+  if (s > 0 && s <= 5 && s !== lastTickS) SFX.play('tick');
+  lastTickS = s;
+}, 250);
 
 const pname = pid => { const p = S.players.find(x => x.pid === pid); return p ? esc(p.name) : '?'; };
 function chip(p) {
@@ -30,12 +51,16 @@ const board = () => `${S.seated ? `<p class="safety">${esc(S.seated)}</p>` : ''}
 function render() {
   const s = S; let body = '';
   const head = `<header class="top"><div class="logo sm">LOCKDOWN <span>&amp;</span> HEELS</div>
-    <div class="ph">${s.round ? `Γύρος ${s.round}/5 · ` : ''}${PHASE_NAME[s.phase]}</div><div id="timer" class="timer"></div></header>`;
+    <div class="ph">${s.round ? `Γύρος ${s.round}/5 · ` : ''}${PHASE_NAME[s.phase]}</div>${soundBtn()}<div id="timer" class="timer"></div></header>`;
+  const key = s.phase + '|' + s.round, entered = key !== prevKey;
+  if (entered && prevKey) SFX.play(phaseSound(s));
+  prevKey = key;
   switch (s.phase) {
     case 'lobby':
       body = `<div class="lobby"><div class="qrbox"><img src="${s.qr}" alt="QR"><div class="code">${esc(s.code)}</div><small>${esc(s.joinUrl)}</small></div>
       <div><h2>Σκανάρετε το QR & μπείτε!</h2>
       <p>👠 Dress code: βάλτε μπροστά σας τα παπούτσια/σαγιονάρες σας. Χειροπέδες, σχοινιά & μάσκες στο κέντρο.</p>
+      <div class="lobby-how"><b>Πώς παίζεται:</b> 5 γύροι · κρυφοί ρόλοι 💖 Squad vs 😈 Bad Girls · κάθε γύρος: 🃏 προσφορά → 🕶️ σαμποτάζ → ⚡ αντίδραση → 🚨 ψηφοφορία. Ο Host δείχνει τις πλήρεις οδηγίες στην οθόνη.</div>
       <p class="muted small">🛑 Κάθε κινητό έχει κουμπί STOP · 🚧 Κάθε παίκτρια ορίζει τα όριά της · Χειροπέδες με γρήγορη απασφάλιση, κλειδιά στο τραπέζι · Ψαλίδι ασφαλείας δίπλα · 🪑 Όποια είναι δεμένη στα πόδια μένει καθιστή · Hogtie μόνο σε καναπέ/στρώμα, χαλαρό, με όριο χρόνου, ποτέ τίποτα γύρω από τον λαιμό, ποτέ μόνη της.</p>
       <div class="board">${s.players.map(p => `<div class="chip${p.connected ? '' : ' off'}">${avatarHTML(p, 44)}<div><b>${esc(p.name)}</b>${p.virtual ? ' 🎭' : ''}<small>${p.connected ? '🟢 Έτοιμη στο Δίκτυο' : '⚪ Εκτός'}</small></div></div>`).join('') || '<p class="muted">Περιμένουμε τις πρώτες παίκτριες…</p>'}</div></div></div>`;
       break;
@@ -84,12 +109,15 @@ function render() {
         <div class="awards">${w.awards.map(a => `<div>${a.title}<b>${esc(a.name)}</b></div>`).join('')}</div>
         <p class="safety">🔓 Λύστε όλα τα δεσίματα τώρα!</p></div>`; break; }
   }
-  $('#app').innerHTML = head + `<main>${body}</main>`;
+  $('#app').innerHTML = head + `<main class="${entered ? 'enter' : ''}">${body}</main>`
+    + (s.showRules ? `<div class="rules-ov"><h1 class="logo">ΠΩΣ ΠΑΙΖΕΤΑΙ</h1>${rulesHTML()}</div>` : '');
   tickTimer(S);
   const al = $('#alert');
+  if (s.alert && !alarmT) { SFX.play('alarm'); alarmT = setInterval(() => SFX.play('alarm'), 4000); }
+  if (!s.alert && alarmT) { clearInterval(alarmT); alarmT = null; }
   if (s.alert) { al.innerHTML = `🛑 ΠΑΥΣΗ ΑΣΦΑΛΕΙΑΣ<small>Η ${esc(s.alert.name)} ${esc(s.alert.reason || 'πάτησε STOP')}. Πηγαίνετε σε αυτήν αμέσως.</small>`; al.classList.remove('hidden'); }
   else al.classList.add('hidden');
-  if (freshEvt(s.flash, lastFlash)) showFlash(s.flash.text);
+  if (freshEvt(s.flash, lastFlash)) { showFlash(s.flash.text); SFX.play('ping'); }
   if (s.flash) lastFlash = s.flash.at;
 }
 </script></body></html>
