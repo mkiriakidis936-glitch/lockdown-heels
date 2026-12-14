@@ -62,7 +62,7 @@ const cardBox = () => `<div class="pcard"><div class="ctitle">«${esc(S.card.t)}
   <p>Στόχος παρέας: <b>${S.card.target}</b> πόντοι</p><p class="muted small">Αν αποτύχει: ${esc(S.card.fail)}</p></div>`;
 
 function sabBody() {
-  if (me.action) return `<div class="pcard"><div class="ctitle">✅ Η κίνησή σου καταχωρήθηκε</div>${me.spy ? `<p class="spy">${esc(me.spy)}</p>` : '<p class="muted">Περίμενε τη λήξη του χρόνου…</p>'}</div>`;
+  if (me.action) return `<div class="pcard"><div class="ctitle">✅ Η κίνησή σου καταχωρήθηκε</div>${me.spy ? `<p class="spy">${esc(me.spy)}</p>` : '<p class="muted">Περίμενε τη λήξη του χρόνου… (το σκανάρισμα βγαίνει στο τέλος)</p>'}</div>`;
   const all = S.players.filter(p => p.inMatch); let f = '';
   if (sab.type === 'cuff') f = `<label>Στόχος<select data-f="target">${opts(others(), sab.target)}</select></label>
     <label>Θέση<select data-f="mode"><option ${sab.mode === 'Μπροστά' ? 'selected' : ''}>Μπροστά</option><option ${sab.mode === 'Πίσω' ? 'selected' : ''}>Πίσω</option></select></label>`;
@@ -70,10 +70,13 @@ function sabBody() {
     <label>Παίκτρια 2<select data-f="target2">${opts(all, sab.target2)}</select></label>
     <label>Τύπος<select data-f="mode"><option value="swap" ${sab.mode === 'swap' ? 'selected' : ''}>Ανταλλαγή υποδημάτων</option><option value="laces" ${sab.mode === 'laces' ? 'selected' : ''}>Ανάποδα / δεμένα κορδόνια</option></select></label>`;
   if (sab.type === 'spy') f = `<label>Ποια σκανάρεις;<select data-f="target">${opts(others(), sab.target)}</select></label>`;
-  return `<div class="pcard"><div class="ctitle">🕶️ Κρυφό Σαμποτάζ</div><p class="muted small">Μία κίνηση ανά γύρο. Κανείς δεν βλέπει ποια την έκανε.</p></div>
-  <div class="acts"><button data-a="sabType" data-v="cuff" class="${sab.type === 'cuff' ? 'on' : ''}">🔗 ΧΕΙΡΟΠΕΔΕΣ</button>
-  <button data-a="sabType" data-v="swap" class="${sab.type === 'swap' ? 'on' : ''}">👡 ΑΝΤΑΛΛΑΓΗ</button>
-  <button data-a="sabType" data-v="spy" class="${sab.type === 'spy' ? 'on' : ''}">🔍 ΣΚΑΝΑΡΙΣΜΑ</button>
+  if (sab.type === 'protect') f = `<label>Ποια προστατεύεις από χειροπέδες;<select data-f="target">${opts(others(), sab.target)}</select></label>`;
+  // Ίδια διάταξη 4 κουμπιών για όλες, ώστε μια ματιά στο κινητό να μη δείχνει τον ρόλο
+  const LABEL = { cuff: '🔗 ΧΕΙΡΟΠΕΔΕΣ', protect: '🛡️ ΠΡΟΣΤΑΣΙΑ', swap: '👡 ΑΝΤΑΛΛΑΓΗ', spy: '🔍 ΣΚΑΝΑΡΙΣΜΑ' };
+  const slot1 = me.moves.includes('cuff') ? 'cuff' : me.moves.includes('protect') ? 'protect' : null;
+  const btn = t => t && me.moves.includes(t) ? `<button data-a="sabType" data-v="${t}" class="${sab.type === t ? 'on' : ''}">${LABEL[t]}</button>` : '<button disabled>—</button>';
+  return `<div class="pcard"><div class="ctitle">🕶️ Κρυφό Σαμποτάζ</div><p class="muted small">Μία κίνηση ανά γύρο. Κανείς δεν βλέπει ποια την έκανε. Κράτα την οθόνη κρυφή!</p></div>
+  <div class="acts">${btn(slot1)}${btn('swap')}${btn('spy')}
   <button data-a="sabType" data-v="wait">⏳ Αναμονή</button></div>
   ${f ? `<div class="form">${f}<button class="primary full" data-a="sabGo">Επιβεβαίωση</button></div>` : ''}`;
 }
@@ -105,9 +108,11 @@ function body() {
       ${r.winners.map((x, i) => `<p>${i + 1}. ${esc(x.name)} · ${(x.ms / 1000).toFixed(2)}s</p>`).join('') || '<p>Καμία σωστή απάντηση.</p>'}
       ${r.extra.map(e => `<p>${esc(e)}</p>`).join('')}${w ? '<p class="muted small">Πάτα «🗝️ Κλειδί» κάτω για να λύσεις εσένα ή φίλη.</p>' : ''}</div>`; }
     case 'vote': return `<div class="pcard"><div class="ctitle">🚨 Συναγερμός Hogtie</div><p class="muted">Ποια θα περάσει στο επόμενο στάδιο δεσίματος; Μπορείς να αλλάξεις ψήφο μέχρι τη λήξη.</p></div>
-      <div class="plist">${others().map(p => `<button data-a="vote" data-v="${p.pid}" class="${me.vote === p.pid ? 'on' : ''}">${avatarHTML(p, 36)}<span>${esc(p.name)}<br><small>${LV_ICON[p.level]} ${esc(S.LEVELS[p.level])}</small></span></button>`).join('')}</div>`;
+      <div class="plist">${others().filter(p => !p.revealed).map(p => `<button data-a="vote" data-v="${p.pid}" class="${me.vote === p.pid ? 'on' : ''}">${avatarHTML(p, 36)}<span>${esc(p.name)}<br><small>${LV_ICON[p.level]} ${esc(S.LEVELS[p.level])}</small></span></button>`).join('')}</div>`;
     case 'vote_r': { const r = S.reveal; const mine = r.victim === me.pid;
       return `<div class="pcard ${mine ? 'bad' : ''}"><div class="ctitle">${r.victim ? (mine ? '🚨 Η ψηφοφορία έπεσε σε ΕΣΕΝΑ' : '🚨 ' + pname(r.victim)) : 'Καμία ψήφος'}</div>
+      ${r.victim ? `<p><b>${r.role === 'bad' ? '😈 ΗΤΑΝ BAD GIRL! Αποκαλύφθηκε.' : '💖 Ήταν στο Squad…'}</b></p>` : ''}
+      ${r.keyed && r.keyed.length ? `<p>🗝️ Κλειδί για σωστή ψήφο: ${r.keyed.map(esc).join(', ')}</p>` : ''}
       ${mine ? `<p>Νέα κατάσταση: <b>${esc(S.LEVELS[me.level])}</b>${me.level === 3 ? ' για 1 γύρο. Χρειάζεται Κλειδί ή λύση!' : ''}</p>` : ''}
       <p class="muted">Τέλος γύρου ${S.round}/5</p></div>`; }
     case 'end': { const w = S.winner; const won = (w.team === 'bad') === (me.role === 'bad');
@@ -136,9 +141,9 @@ function render(force) {
   if (!force && key === lastKey) return; lastKey = key;
   const live = me.inMatch && !['lobby', 'end'].includes(S.phase);
   app.innerHTML = `<header class="ptop">${avatarHTML(me, 40)}<div><b>${esc(me.name)}</b><small>${me.inMatch ? `⚡ ${me.points} πόντοι · 🗝️ ${me.keys}` : 'Αναμονή'}</small></div>
-    ${me.role ? `<button class="role ${showRole ? me.role : ''}" data-a="role">${showRole ? (me.role === 'bad' ? '😈 BAD GIRL' : '💖 SQUAD') : '👁 Ρόλος'}</button>` : ''}
+    ${me.role ? `<button class="role ${showRole ? me.role : ''}" data-a="role">${showRole ? (me.role === 'bad' ? '😈 BAD GIRL' + (me.partners.length ? ' + ' + me.partners.map(esc).join(', ') : '') : '💖 SQUAD') : '👁 Ρόλος'}</button>` : ''}
     <div id="timer" class="timer sm"></div></header>
-  ${me.inMatch ? `<div class="mystatus lv${me.level}">${LV_ICON[me.level]} <b>${esc(S.LEVELS[me.level])}</b>${me.level === 1 ? ' · ' + esc(me.cuffMode) : ''} · ${FW_ICON[me.footwear]} ${esc(S.FOOTWEAR[me.footwear])}${me.blind ? ' · 🙈 Μάσκα' : ''}${me.virtual ? ' · 🎭 εικονικά' : ''}${me.note ? `<br><small class="muted">${esc(me.note)}</small>` : ''}</div>` : ''}
+  ${me.inMatch ? `<div class="mystatus lv${me.level}">${LV_ICON[me.level]} <b>${esc(S.LEVELS[me.level])}</b>${me.level === 1 ? ' · ' + esc(me.cuffMode) : ''} · ${FW_ICON[me.footwear]} ${esc(S.FOOTWEAR[me.footwear])}${me.blind ? ' · 🙈 Μάσκα' : ''}${me.virtual ? ' · 🎭 εικονικά' : ''}${me.revealed ? ' · 😈 Αποκαλύφθηκες' : ''}${me.note ? `<br><small class="muted">${esc(me.note)}</small>` : ''}</div>` : ''}
   <main>${body()}</main>
   <footer class="pbar">${live && me.keys ? `<button data-a="openKey">🗝️ Κλειδί ×${me.keys}</button>` : ''}${live && !me.abilityUsed && me.abilityInfo ? `<button class="ability" data-a="openAbility">✨ Ικανότητα</button>` : ''}<button class="stop" data-a="stop">🛑 STOP</button></footer>
   ${modal ? modalHTML() : ''}`;

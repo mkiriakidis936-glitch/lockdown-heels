@@ -19,7 +19,7 @@ setInterval(() => tickTimer(S), 250);
 const pname = pid => { const p = S.players.find(x => x.pid === pid); return p ? esc(p.name) : '?'; };
 function chip(p) {
   return `<div class="chip lv${p.level}${p.connected ? '' : ' off'}">${avatarHTML(p, 44)}<div>
-    <b>${esc(p.name)}</b>${p.virtual ? ' 🎭' : ''}
+    <b>${esc(p.name)}</b>${p.virtual ? ' 🎭' : ''}${p.revealed ? ' 😈' : ''}
     <small>${LV_ICON[p.level]} ${esc(S.LEVELS[p.level])}${p.level === 1 ? ' · ' + esc(p.cuffMode) : ''}</small>
     <small>${FW_ICON[p.footwear]} ${esc(S.FOOTWEAR[p.footwear])}${p.blind ? ' · 🙈' : ''}${p.keys ? ' · 🗝️×' + p.keys : ''}</small>
     ${p.note ? `<small class="note">${esc(p.note)}</small>` : ''}</div></div>`;
@@ -50,7 +50,7 @@ function render() {
         ${r.success ? '<p>Όλες μένουν ελεύθερες αυτή τη φορά!</p>' : `<p class="order">${esc(r.text)}</p><p class="victims">🎯 ${r.victims.map(pname).join(' & ')}</p><p class="muted">Εφαρμόστε την ποινή, μετά ο Host συνεχίζει.</p>`}
         </div>${board()}`; break; }
     case 'sabotage':
-      body = `<div class="card big"><div class="ctitle">🕶️ Κρυφό Σαμποτάζ</div><p>Τα κινητά ξεκλείδωσαν: <b>ΧΕΙΡΟΠΕΔΕΣ</b> · <b>ΑΝΤΑΛΛΑΓΗ ΥΠΟΔΗΜΑΤΩΝ</b> · <b>ΣΚΑΝΑΡΙΣΜΑ</b></p>
+      body = `<div class="card big"><div class="ctitle">🕶️ Κρυφό Σαμποτάζ</div><p>😈 Bad Girls: <b>ΧΕΙΡΟΠΕΔΕΣ</b> · 💖 Squad: <b>ΠΡΟΣΤΑΣΙΑ</b> · Όλες: <b>ΑΝΤΑΛΛΑΓΗ</b> & <b>ΣΚΑΝΑΡΙΣΜΑ</b></p><p class="muted">Κρατήστε τις οθόνες σας κρυφές!</p>
         <div class="progress"><div style="width:${pct(s.done, s.total)}%"></div></div><p>${s.done}/${s.total} έκαναν την κίνησή τους</p></div>${board()}`;
       break;
     case 'sabotage_r':
@@ -67,11 +67,14 @@ function render() {
         ${r.winners.length ? r.winners.map((w, i) => `<div class="winner">${i + 1}. ${esc(w.name)} <small class="muted">${(w.ms / 1000).toFixed(2)}s</small></div>`).join('') : '<p>Καμία σωστή απάντηση!</p>'}
         ${r.extra.map(e => `<p>${esc(e)}</p>`).join('')}</div>${board()}`; break; }
     case 'vote':
-      body = `<div class="card big"><div class="ctitle">🚨 Συναγερμός Hogtie</div><p>Ψηφίστε στο κινητό ποια περνάει στο επόμενο στάδιο δεσίματος.</p>
+      body = `<div class="card big"><div class="ctitle">🚨 Συναγερμός Hogtie</div><p>Ψηφίστε ποια πιστεύετε ότι είναι Bad Girl. Η πιο ψηφισμένη δένεται ένα επίπεδο. Αν είναι Bad Girl, αποκαλύπτεται και όσες τη βρήκαν παίρνουν Κλειδί!</p>
         <div class="progress"><div style="width:${pct(s.done, s.total)}%"></div></div><p>${s.done}/${s.total} ψήφισαν</p></div>${board()}`;
       break;
     case 'vote_r': { const r = s.reveal; const v = r.victim && s.players.find(p => p.pid === r.victim);
       body = `<div class="card big ${v ? 'bad' : ''}">${v ? `<div class="ctitle">🚨 ${esc(v.name)}</div><div class="verdict">→ ${LV_ICON[v.level]} ${esc(s.LEVELS[v.level])}</div>
+        <div class="verdict">${r.role === 'bad' ? '😈 ΗΤΑΝ BAD GIRL!' : '💖 Ήταν αθώα…'}</div>
+        ${r.keyed && r.keyed.length ? `<p>🗝️ Κλειδί για σωστή ψήφο: ${r.keyed.map(esc).join(', ')}</p>` : ''}
+        ${r.allFound ? '<p><b>🕵️ Βρέθηκαν ΟΛΕΣ οι Bad Girls!</b></p>' : ''}
         ${v.level === 3 ? '<p>Ελεγχόμενο Hogtie για 1 γύρο, σε άνετη στάση, με γρήγορο κόμπο ασφαλείας.</p>' : ''}` : '<div class="ctitle">Καμία ψήφος, όλες γλίτωσαν!</div>'}
         <div class="tally">${r.tally.map(t => `<div><span>${esc(t.name)}</span><b>${t.votes}</b></div>`).join('')}</div></div>${board()}`; break; }
     case 'end': { const w = s.winner;

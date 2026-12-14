@@ -320,11 +320,11 @@ function common(r) {
     rescue: r.rescue && r.players[r.rescue] ? r.players[r.rescue].name : null,
     winner: r.phase === 'end' ? r.winner : null,
     players: list(r).map(p => ({ pid: p.pid, name: p.name, avatar: p.avatar, connected: p.connected, inMatch: p.inMatch,
-      level: p.level, cuffMode: p.cuffMode, footwear: p.footwear, blind: p.blind, keys: p.keys, virtual: p.virtual, note: p.note })),
+      level: p.level, cuffMode: p.cuffMode, footwear: p.footwear, blind: p.blind, keys: p.keys, virtual: p.virtual, note: p.note, revealed: p.revealed })),
   };
 }
-function meView(p) {
-  return { pid: p.pid, name: p.name, avatar: p.avatar, virtual: p.virtual, inMatch: p.inMatch, role: p.role, points: p.points,
+function meView(r, p) {
+  return { partners: partners(r, p), revealed: p.revealed, moves: movesFor(p), pid: p.pid, name: p.name, avatar: p.avatar, virtual: p.virtual, inMatch: p.inMatch, role: p.role, points: p.points,
     level: p.level, cuffMode: p.cuffMode, footwear: p.footwear, blind: p.blind, keys: p.keys, note: p.note, penalties: p.penalties,
     ability: p.ability, abilityInfo: p.ability ? ABILITIES[p.ability] : null, abilityUsed: p.abilityUsed, offer: p.offer,
     locked: p.locked, action: !!p.action, reaction: p.reaction, vote: p.vote, spy: p.spy, msg: p.msg };
@@ -339,7 +339,7 @@ function sync(r) {
     priv: list(r).map(p => ({ pid: p.pid, name: p.name, role: p.role, ability: p.ability ? ABILITIES[p.ability].name : null,
       abilityUsed: p.abilityUsed, points: p.points, offer: p.offer, locked: p.locked, jammed: p.jammed,
       action: p.action && p.action.type, vote: p.vote && r.players[p.vote] ? r.players[p.vote].name : null })) });
-  list(r).forEach(p => { if (p.sid && p.connected) io.to(p.sid).emit('me', { ...c, me: meView(p) }); });
+  list(r).forEach(p => { if (p.sid && p.connected) io.to(p.sid).emit('me', { ...c, me: meView(r, p) }); });
 }
 
 // ---------- ACTIONS ----------
@@ -386,15 +386,10 @@ function playerAction(r, p, m) {
       return 'quiet';
     case 'action': {
       if (r.phase !== 'sabotage' || !p.inMatch || p.action) return;
-      if (!['cuff', 'swap', 'spy', 'wait'].includes(m.type)) return;
+      if (!movesFor(p).includes(m.type)) return notify(p, 'Αυτή η κίνηση δεν είναι διαθέσιμη για σένα.');
       const t = r.players[m.target], u = r.players[m.target2];
-      if ((m.type === 'cuff' || m.type === 'spy') && !(t && t.inMatch)) return notify(p, 'Διάλεξε στόχο.');
+      if (['cuff', 'spy', 'protect'].includes(m.type) && !(t && t.inMatch && t !== p)) return notify(p, 'Διάλεξε στόχο (όχι τον εαυτό σου).');
       if (m.type === 'swap' && !(t && u && t !== u && t.inMatch && u.inMatch)) return notify(p, 'Διάλεξε 2 διαφορετικές παίκτριες.');
-      if (m.type === 'spy') {
-        const offers = active(r).map(x => x.offer); const avg = offers.reduce((a, b) => a + b, 0) / offers.length;
-        const prep = t.action && t.action.type === 'cuff';
-        p.spy = `🔍 ${t.name}: ${t.offer < avg ? 'έδωσε ΧΑΜΗΛΗ προσφορά' : 'έδωσε κανονική/υψηλή προσφορά'}${prep ? ' · ⚠️ ετοιμάζει ΔΕΣΙΜΟ!' : ''}`;
-      }
       p.action = { type: m.type, target: m.target, target2: m.target2, mode: String(m.mode || '') };
       break;
     }
@@ -406,7 +401,7 @@ function playerAction(r, p, m) {
     }
     case 'vote': {
       if (r.phase !== 'vote' || !p.inMatch) return;
-      const t = r.players[m.target]; if (!t || !t.inMatch || t === p) return;
+      const t = r.players[m.target]; if (!t || !t.inMatch || t === p || t.revealed) return;
       p.vote = t.pid; break;
     }
     case 'key': {

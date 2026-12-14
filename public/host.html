@@ -41,7 +41,7 @@ function curHTML() {
   if (s.phase === 'offer_r') h += `<h3>${r.success ? '✅ Επιτυχία' : '🚨 Παραβίαση'}: ${r.sum}/${r.target}</h3>${r.success ? '' : `<p>🎯 Ποινή σε: <b>${r.victims.map(pname).join(', ')}</b> (για αλλαγή στόχου άλλαξε το δέσιμο στις κάρτες παικτριών)</p>`}`;
   if (s.phase === 'sabotage_r') h += `<ul>${s.events.map(e => `<li>${esc(e)}</li>`).join('')}</ul>`;
   if (s.phase === 'reaction_r') h += `<p>🗝️ Κλειδιά: ${r.winners.map(w => esc(w.name)).join(', ') || 'καμία'}</p>${r.extra.map(e => `<p>${esc(e)}</p>`).join('')}`;
-  if (s.phase === 'vote_r') h += `<p>🚨 ${r.victim ? pname(r.victim) : 'Καμία ψήφος'}</p>`;
+  if (s.phase === 'vote_r') h += `<p>🚨 ${r.victim ? `${pname(r.victim)} · ${r.role === 'bad' ? '😈 Bad Girl αποκαλύφθηκε' : '💖 Squad'}` : 'Καμία ψήφος'}</p>${r.allFound ? '<p><b>🕵️ Βρέθηκαν όλες οι Bad Girls → νίκη Squad</b></p>' : ''}`;
   return h + '</div>';
 }
 function rosterHTML() {
@@ -59,16 +59,17 @@ function rosterHTML() {
 }
 function privHTML() {
   if (!showPriv) return `<div class="card"><button class="full" data-h="priv">🔒 Ιδιωτική Προβολή Ρόλων</button><small class="muted">Κρυφό από προεπιλογή. Μην το ανοίγεις μπροστά στην TV.</small></div>`;
-  const inm = S.players.filter(p => p.inMatch); const tied = inm.filter(p => p.level >= 1).length;
+  const sqIds = new Set(S.priv.filter(p => p.role === 'squad').map(p => p.pid));
+  const inm = S.players.filter(p => p.inMatch && sqIds.has(p.pid)); const tied = inm.filter(p => p.level >= 1).length;
   return `<div class="card priv"><button class="full" data-h="priv">🙈 Απόκρυψη</button>
   ${S.priv.filter(p => p.role).map(p => `<div style="margin:.5rem 0"><b class="${p.role}">${p.role === 'bad' ? '😈' : '💖'} ${esc(p.name)}</b> · ${p.points}π<br>
     <small class="muted">${esc(p.ability || '')}${p.abilityUsed ? ' (χρησιμοποιήθηκε)' : ''}${p.jammed ? ' · 🔒 jammed' : ''} · προσφορά ${p.offer}${p.locked ? '🔒' : ''}${p.action ? ' · κίνηση: ' + p.action : ''}${p.vote ? ' · ψήφος: ' + esc(p.vote) : ''}</small></div>`).join('') || '<p class="muted">Οι ρόλοι μοιράζονται στην έναρξη.</p>'}
-  <p>Bad Girls meter: <b>${tied}/${inm.length}</b> δεμένες (νίκη με ≥ ${Math.ceil(inm.length / 2)} στο τέλος)</p></div>`;
+  <p>Bad Girls meter: <b>${tied}/${inm.length}</b> δεμένες του Squad (νίκη Bad Girls με ≥ ${Math.ceil(inm.length / 2)} στο τέλος)</p></div>`;
 }
 function render() {
   const isIn = INPUT_PHASES.includes(S.phase);
   sec('hbar', [S.phase, S.round, S.paused, S.alert, S.code], () => {
-    const next = S.phase === 'lobby' ? '▶ Έναρξη Παρτίδας' : S.phase === 'end' ? '🔁 Νέα Παρτίδα (Ίδια Παρέα)' : isIn ? '⏭ Λήξη Φάσης & Αποτέλεσμα' : (S.phase === 'vote_r' && S.round >= 5) ? '🏁 Τελικό Αποτέλεσμα' : '▶ Επόμενη Φάση';
+    const next = S.phase === 'lobby' ? '▶ Έναρξη Παρτίδας' : S.phase === 'end' ? '🔁 Νέα Παρτίδα (Ίδια Παρέα)' : isIn ? '⏭ Λήξη Φάσης & Αποτέλεσμα' : (S.phase === 'vote_r' && (S.round >= 5 || (S.reveal && S.reveal.allFound))) ? '🏁 Τελικό Αποτέλεσμα' : '▶ Επόμενη Φάση';
     return `${S.alert ? `<div class="banner" style="width:100%">🛑 STOP ΑΣΦΑΛΕΙΑΣ από ${esc(S.alert.name)}. Λύστε την, μετά πατήστε «Συνέχεια».</div>` : ''}
     <div class="ph"><b>${esc(S.code)}</b> · ${S.round ? `Γύρος ${S.round}/5 · ` : ''}${PHASE_NAME[S.phase]}</div><div id="timer" class="timer sm"></div>
     <button class="primary" data-h="next">${next}</button><button data-h="pause">${S.paused ? '▶ Συνέχεια' : '⏸ Παύση'}</button>
