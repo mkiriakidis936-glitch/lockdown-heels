@@ -272,3 +272,21 @@ table.score tr.me td{outline:1px solid var(--gold)}
   border:1px solid rgba(255,255,255,.3);box-shadow:var(--hi)}
 .waitfor{color:var(--muted);margin:.5rem 0}.waitfor b{color:#fff}
 .tv .waitfor{font-size:1.2rem}
+
+/* Εικόνες από τις θέσεις (public/img ή Admin → Εικόνες) */
+.logo-img{display:block;max-width:min(80vw,520px);max-height:30vh;margin:0 auto;object-fit:contain}
+.logo-img.sm{max-height:44px;max-width:220px;margin:0}
+.lobby-logo{max-height:140px;object-fit:contain;display:block;margin-bottom:.6rem}
+.lobby-props{width:100%;max-height:220px;object-fit:cover;border-radius:24px;margin:.6rem 0}
+.mimg.st{display:block;width:100%;max-width:260px;aspect-ratio:1;object-fit:cover;border-radius:22px;margin:.5rem auto;box-shadow:0 10px 30px rgba(0,0,0,.4)}
+.faces small{display:block;font-size:.9rem;color:var(--muted)}
+.mimg.win{display:block;width:100%;max-height:38vh;object-fit:cover;border-radius:26px;margin-bottom:1rem}
+.mimg.role{display:block;width:100%;max-height:40vh;object-fit:cover;border-radius:22px;margin-bottom:.6rem}
+.mimg.btn{width:54px;height:54px;object-fit:cover;border-radius:14px;flex:none}
+.mimg.ab{display:block;width:100%;max-height:180px;object-fit:cover;border-radius:18px;margin-bottom:.5rem}
+.splash.has-img{background-size:cover;background-position:center}
+.slots{display:grid;grid-template-columns:repeat(auto-fill,minmax(190px,1fr));gap:.8rem;margin:.6rem 0 1.4rem}
+.slot{margin:0;padding:.7rem;display:grid;gap:.4rem;align-content:start}
+.slot .ph{aspect-ratio:1;border-radius:16px;background:rgba(255,255,255,.06);border:1px dashed rgba(255,255,255,.25);display:grid;place-content:center;color:var(--muted);font-size:.8rem;overflow:hidden}
+.slot .ph img{width:100%;height:100%;object-fit:cover}
+.slot code{font-size:.72rem;color:var(--muted);word-break:break-all}

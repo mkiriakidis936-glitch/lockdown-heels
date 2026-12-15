@@ -11,12 +11,34 @@ const DECK = require('./deck');
 const PORT = process.env.PORT || 3000;
 const app = express();
 const server = http.createServer(app);
-const io = new Server(server, { maxHttpBufferSize: 1e6 });
+const io = new Server(server, { maxHttpBufferSize: 8e6 });
 
 app.use(express.static(path.join(__dirname, 'public'), { extensions: ['html'] }));
 app.get('/health', (_req, res) => res.send('ok'));
+// ---------- ΕΙΚΟΝΕΣ ----------
+// Κάθε θέση εικόνας έχει ένα όνομα (π.χ. logo, card-heels-fog). Το αρχείο μπαίνει:
+//  1) στο public/img/<όνομα>.jpg|png|webp (μέσα στο project), ή
+//  2) ανεβαίνει από το Admin → 🖼️ Εικόνες (αποθηκεύεται στο DATA_DIR/media και έχει προτεραιότητα).
+const IMG_DIR = path.join(__dirname, 'public', 'img');
+const mediaDir = () => path.join(DATA_DIR, 'media');
+const MEDIA_KEY = /^[a-z0-9][\w-]{0,70}$/i;
+let MEDIA = {};
+function scanMedia() {
+  const m = {};
+  [[IMG_DIR, 'repo'], [mediaDir(), 'up']].forEach(([dir, src]) => {
+    try { fs.readdirSync(dir).forEach(f => { const x = f.match(/^(.+)\.(jpe?g|png|webp)$/i); if (!x) return; const fp = path.join(dir, f); m[x[1]] = { v: Math.round(fs.statSync(fp).mtimeMs), f: fp, src }; }); } catch (e) {}
+  });
+  MEDIA = m;
+}
+const mediaPublic = () => Object.fromEntries(Object.entries(MEDIA).map(([k, v]) => [k, v.v]));
+app.get('/media/:key', (req, res) => { const m = MEDIA[req.params.key]; if (!m) return res.status(404).end(); res.set('Cache-Control', 'public, max-age=31536000'); res.sendFile(m.f); });
+function mediaRemoveUploaded(key) { try { fs.readdirSync(mediaDir()).forEach(f => { if (f.replace(/\.(jpe?g|png|webp)$/i, '') === key) fs.unlinkSync(path.join(mediaDir(), f)); }); } catch (e) {} }
 
-const LEVELS = ['Ελεύθερη', 'Χειροπέδες', 'Σχοινί Αστραγάλων', 'Hogtie Lockdown'];
+const LEVELS = ['Ελεύθερη', 'Χειροπέδες', 'Σχοινί Αστραγάλων / Καρπών', 'Hogtie Lockdown'];
+// Τύποι Δεσίματος (έγγραφο σελ. 17)
+const POSES = { T: 'Στάση «Τ» Ξυπόλητη', bed: 'Ανοιχτό Δέσιμο στο Κρεβάτι (X-Spread)', tiptoe: 'Δέσιμο Ψηλά & Στάση στις Μύτες',
+  kneel: 'Δέσιμο Γονατιστή με Χέρια Πίσω', elbows: 'Δέσιμο Αγκώνων & Καρπών Πίσω', chair: 'Δέσιμο Καρέκλας με Ανοιχτά Πόδια & Χέρια Πίσω',
+  revhog: 'Αντίστροφο Hogtie' };
 const FOOTWEAR = ['Κανονικά Παπούτσια', 'Γόβες / Τακούνια', 'Σαγιονάρες', '1 Σαγιονάρα', 'Ξυπόλητη'];
 const CUFF_MODES = ['Μπροστά', 'Πίσω', 'Με Συμπαίκτρια'];
 const DUR = { offer: 30, sabotage: 20, reaction: 20, vote: 30 };
@@ -44,6 +66,7 @@ const PICKS = {
   zero: ['Όποια έμεινε με 0 πόντους', 1],
   mostPoints: ['Όποια κρατάει τους περισσότερους πόντους', 1],
   random: ['Μια τυχαία παίκτρια', 1],
+  none: ['Καμία αυτόματα (ο κανόνας της κάρτας)', 0],
 };
 const FW_WEAR = ['κανονικά παπούτσια', 'γόβες', 'σαγιονάρες', 'μόνο μία σαγιονάρα', 'τίποτα (ξυπόλητη)'];
 const TONES = ['pink', 'violet', 'gold', 'red', 'blue', 'green'];
@@ -52,6 +75,7 @@ function failText(c) {
   const [who, n] = PICKS[c.pick] || PICKS.lowest1; const pl = n > 1, e = c.eff || {};
   const v = (one, many) => (pl ? many : one);
   let what;
+  if (c.pick === 'none') return '';
   if (e.swap) what = `${v('ανταλλάσσει', 'ανταλλάσσουν')} υποδήματα και η πρώτη περνάει χειροπέδες μπροστά`;
   else {
     const L = e.level || 1;
@@ -73,8 +97,10 @@ const str = (v, n) => (typeof v === 'string' ? v.trim().slice(0, n) : '');
 function validCardImg(s) { return typeof s === 'string' && s.length < 400000 && /^data:image\/(jpeg|png|webp);base64,[A-Za-z0-9+/=]+$/.test(s) ? s : null; }
 function sanitizeCard(c = {}) {
   const e = c.eff || {};
-  const eff = e.swap ? { swap: true } : { level: clamp(Math.round(e.level || 1), 1, 3) };
-  if (!e.swap) {
+  const eff = { level: clamp(Math.round(e.level || 1), 1, 3) };
+  if (e.swap) { eff.swap = true; if (e.onlyFirst) eff.onlyFirst = true; }
+  if (POSES[e.pose]) eff.pose = e.pose;
+  {
     if (CUFF_MODES.includes(e.cuffMode)) eff.cuffMode = e.cuffMode;
     if (e.fw !== undefined && e.fw !== null && e.fw !== '') eff.fw = clamp(Math.round(e.fw), 0, 4);
     if (e.blind) eff.blind = true;
@@ -82,19 +108,22 @@ function sanitizeCard(c = {}) {
   }
   const out = {
     id: /^[\w-]{1,40}$/.test(c.id || '') ? c.id : 'c' + crypto.randomBytes(4).toString('hex'),
-    t: str(c.t, 50) || 'Νέα κάρτα', cmd: str(c.cmd, 50) || 'ΕΝΤΟΛΗ',
+    t: str(c.t, 80) || 'Νέα κάρτα', cmd: str(c.cmd, 200) || 'ΕΝΤΟΛΗ',
     tone: TONES.includes(c.tone) ? c.tone : 'pink', target: clamp(Math.round(c.target || 100), 20, 300), max: clamp(Math.round(c.max || 40), 5, 100),
     pick: PICKS[c.pick] ? c.pick : 'lowest1', eff,
   };
   const rule = str(c.rule, 220); if (rule) out.rule = rule;
+  const kind = str(c.kind, 40); if (kind) out.kind = kind;
+  const fail = str(c.fail, 700); if (fail) out.fail = fail;
+  const tv = str(c.tv, 300); if (tv) out.tv = tv;
   if (c.allFw !== undefined && c.allFw !== null && c.allFw !== '') out.allFw = clamp(Math.round(c.allFw), 0, 4);
-  ['final', 'rescue', 'bonusKey', 'wrongCuffs', 'off'].forEach(k => { if (c[k]) out[k] = true; });
+  ['final', 'rescue', 'rescueAll', 'bonusKey', 'wrongCuffs', 'off', 'ruleOnFail', 'late'].forEach(k => { if (c[k]) out[k] = true; });
   const img = validCardImg(c.img); if (img) out.img = img;
   return out;
 }
 const defaultDeck = () => DECK.map(sanitizeCard);
 const cardPublic = (r, c) => c && { id: c.id, t: c.t, cmd: c.cmd, tone: c.tone, img: !!c.img, max: c.max,
-  rule: c.rule || null, fail: failText(c), target: r.target, final: !!c.final, pick: c.pick, eff: c.eff, allFw: c.allFw ?? null };
+  rule: c.rule || null, fail: c.fail || failText(c), kind: c.kind || 'Αν Αποτύχει', tv: c.tv || null, auto: c.pick !== 'none' && !c.fail ? null : failText(c), target: r.target, final: !!c.final, pick: c.pick, eff: c.eff, allFw: c.allFw ?? null };
 // Ερωτήσεις για την Αντίδραση: { q, a: [4 απαντήσεις], ok: σωστή (0-3) }
 function sanitizeQuestions(qs) {
   if (!Array.isArray(qs)) return [];
@@ -114,13 +143,13 @@ const list = r => r.order.map(id => r.players[id]).filter(Boolean);
 const active = r => list(r).filter(p => p.inMatch);
 const maxLevel = r => (r.settings.hogtie ? 3 : 2);
 const partners = (r, p) => (p.role === 'bad' ? active(r).filter(x => x.role === 'bad' && x !== p).map(x => x.name) : []);
-const SAB_MOVES = { bad: ['cuff', 'swap', 'spy', 'wait'], squad: ['protect', 'swap', 'spy', 'wait'], revealed: ['spy', 'wait'] };
+const SAB_MOVES = { bad: ['cuff', 'swap', 'spy', 'wait'], squad: ['cuff', 'swap', 'spy', 'wait'], revealed: ['spy', 'wait'] };
 const movesFor = p => SAB_MOVES[p.role === 'bad' && p.revealed ? 'revealed' : p.role] || ['wait'];
-const statusLabel = p => LEVELS[p.level] + (p.level === 1 ? ` (${p.cuffMode})` : '');
+const statusLabel = p => (p.pose && POSES[p.pose]) || (LEVELS[p.level] + (p.level === 1 ? ` (${p.cuffMode})` : ''));
 
 function freshStats() {
   return { points: 100, level: 0, cuffMode: 'Μπροστά', footwear: 0, blind: false, keys: 0, abilityUsed: false, jammed: false,
-    penalties: 0, hogStep: 0, prevLevel: 0, note: '', offer: 0, locked: false, lockedAt: 0, vote: null, action: null,
+    penalties: 0, hogStep: 0, pose: '', poseStep: 0, prevLevel: 0, note: '', offer: 0, locked: false, lockedAt: 0, vote: null, action: null,
     reaction: null, spy: null, offeredTotal: 0, keysEarned: 0, role: null, ability: null, msg: null, revealed: false };
 }
 function makeCode() { const L = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789'; let c; do { c = Array.from({ length: 4 }, () => rand(L)).join(''); } while (rooms[c]); return c; }
@@ -150,6 +179,8 @@ function setLevel(r, p, lvl, extra = {}) {
   if (lvl > p.level) { p.penalties++; if (extra.note) p.note = extra.note; }
   if (lvl === 3 && p.level !== 3) { p.prevLevel = p.level; p.hogStep = r.step; }
   p.level = lvl;
+  if (lvl < 2) p.pose = '';
+  if (extra.pose && lvl >= 2) { p.pose = extra.pose; p.poseStep = r.step; }
   if (lvl === 0) { p.note = ''; p.cuffMode = 'Μπροστά'; }
   if (extra.cuffMode) p.cuffMode = extra.cuffMode;
   if (extra.fw != null) p.footwear = extra.fw;
@@ -161,6 +192,7 @@ function resume(r) { if (!r.paused) return; r.paused = false; if (INPUT.includes
 
 function expireHogties(r) {
   active(r).forEach(p => {
+    if (p.pose && p.level < 3 && r.step - p.poseStep >= 4) { notify(p, `Η ${POSES[p.pose]} έληξε (1 γύρος).`); log(r, `Λήξη ${POSES[p.pose]}: ${p.name}`); p.pose = ''; }
     if (p.level === 3 && r.step - p.hogStep >= 4) { setLevel(r, p, 2); notify(p, 'Το Hogtie έληξε (1 γύρος). Περνάς σε δέσιμο αστραγάλων.'); log(r, `Λήξη Hogtie: ${p.name}`); }
   });
 }
@@ -200,6 +232,7 @@ function drawCard(r) {
     let pool = all.filter(x => !r.used.includes(x.id));
     const last = r.round >= r.settings.rounds;
     pool = last ? (pool.some(x => x.final) ? pool.filter(x => x.final) : pool) : pool.filter(x => !x.final);
+    if (r.round < r.settings.rounds - 1) pool = pool.filter(x => !x.late);
     if (!pool.length) pool = all.filter(x => !x.final).length ? all.filter(x => !x.final) : all;
     c = rand(pool);
   }
@@ -224,6 +257,7 @@ function pickTargets(r, rule) {
   const ps = shuffle(eligible(r));
   const byOffer = [...ps].sort((a, b) => a.offer - b.offer);
   const byPen = [...ps].sort((a, b) => (b.penalties - a.penalties) || (b.level - a.level));
+  if (rule === 'none') return [];
   let out = [];
   switch (rule) {
     case 'lowest2': out = byOffer.slice(0, 2); break;
@@ -241,10 +275,26 @@ function pickTargets(r, rule) {
   return out.length ? out : byOffer.slice(0, 1);
 }
 function applyEffect(r, vs, e) {
-  if (e.swap) { if (vs.length >= 2) { const [a, b] = vs; [a.footwear, b.footwear] = [b.footwear, a.footwear]; } if (vs[0]) raise(r, vs[0], 1, { cuffMode: 'Μπροστά' }); return; }
-  vs.forEach(p => { raise(r, p, e.level || 1, { fw: e.fw, cuffMode: e.cuffMode, note: e.note }); if (e.blind) p.blind = true; });
+  if (e.swap && vs.length >= 2) { const [a, b] = vs; [a.footwear, b.footwear] = [b.footwear, a.footwear]; }
+  (e.swap && e.onlyFirst ? vs.slice(0, 1) : vs).forEach(p => {
+    raise(r, p, e.level || 1, { fw: e.swap ? null : e.fw, cuffMode: e.cuffMode, note: e.note, pose: e.pose });
+    if (e.pose && p.level >= 2) { p.pose = e.pose; p.poseStep = r.step; }
+    if (e.blind) p.blind = true;
+  });
 }
+// Αλλαγή Στόχου (Host): η ποινή φεύγει από τη μία και πάει στην άλλη
+const snap = p => ({ level: p.level, cuffMode: p.cuffMode, footwear: p.footwear, blind: p.blind, pose: p.pose, poseStep: p.poseStep, hogStep: p.hogStep, prevLevel: p.prevLevel, penalties: p.penalties, note: p.note });
 
+// «Τυχαία Επιλογή Λόγω Χρόνου»: ο Host κλειδώνει τυχαία επιλογή για μια παίκτρια
+function randomPick(r, p) {
+  if (!p.inMatch) return;
+  if (r.phase === 'offer' && !p.locked) { p.offer = Math.floor(Math.random() * (Math.min(r.card.max, p.points) + 1)); p.locked = true; p.lockedAt = Date.now(); }
+  else if (r.phase === 'sabotage' && !p.action) p.action = { type: 'wait' };
+  else if (r.phase === 'reaction' && !p.reaction) p.reaction = { ok: false, ms: 99999 };
+  else if (r.phase === 'vote' && !p.vote) { const c = active(r).filter(x => x !== p && !x.revealed); if (c.length) p.vote = rand(c).pid; }
+  else return;
+  notify(p, '⏱️ Τυχαία Επιλογή Λόγω Χρόνου'); log(r, `Host: Τυχαία Επιλογή Λόγω Χρόνου → ${p.name}`);
+}
 function endOffer(r) {
   const ps = active(r); let sum = 0;
   // Αποσυνδεδεμένη χωρίς κλειδωμένη προσφορά → δίκαιη αυτόματη προσφορά (μέσος όρος των υπολοίπων)
@@ -257,13 +307,14 @@ function endOffer(r) {
     sum += p.offer; p.points -= p.offer; p.offeredTotal += p.offer;
     if (!p.locked) { p.locked = true; p.lockedAt = Date.now(); }
   });
-  const success = sum >= r.target;
+  const success = sum >= r.target; r.lastFailed = !success;
   let victims = [];
-  if (!success) { victims = pickTargets(r, r.card.pick); applyEffect(r, victims, r.card.eff); }
+  r.snaps = {};
+  if (!success) { victims = pickTargets(r, r.card.pick); victims.forEach(v => (r.snaps[v.pid] = snap(v))); applyEffect(r, victims, r.card.eff); }
   ps.forEach(p => notify(p, `${auto.includes(p) ? '📵 Ήσουν εκτός: αυτόματη προσφορά ' : 'Έδωσες '}${p.offer} · Υπόλοιπο ${p.points}` + (victims.includes(p) ? ` · ⚠️ ΠΟΙΝΗ: ${statusLabel(p)}` : '')));
   if (auto.length) log(r, `📵 Αυτόματη προσφορά ${fair} για: ${auto.map(p => p.name).join(', ')}`);
   if (r.card.rescue && victims.length && victims[0].level === 3) r.rescue = victims[0].pid;
-  r.reveal = { type: 'offer', sum, target: r.target, success, victims: victims.map(v => v.pid), text: failText(r.card) };
+  r.reveal = { type: 'offer', sum, target: r.target, success, victims: victims.map(v => v.pid), text: r.card.fail || failText(r.card), kind: r.card.kind || 'Αν Αποτύχει' };
   log(r, success ? `Επιτυχία ${sum}/${r.target}` : `Παραβίαση ${sum}/${r.target} → ${victims.map(v => v.name).join(', ')}`);
   r.phase = 'offer_r';
 }
@@ -323,8 +374,8 @@ function endReaction(r) {
   if (r.card.wrongCuffs) ps.filter(p => p.reaction && !p.reaction.ok).forEach(p => { raise(r, p, 1); extra.push(`${p.name}: ${r.reactMode === 'tap' ? 'πάτησε νωρίς' : 'λάθος απάντηση'} → χειροπέδες`); });
   if (r.rescue) {
     const v = r.players[r.rescue]; const others = ps.filter(p => p !== v);
-    if (v && v.level === 3 && others.length && ok.filter(p => p !== v).length >= Math.ceil(others.length / 2)) {
-      setLevel(r, v, v.prevLevel || 0); extra.push(`🛟 Η παρέα έσωσε τη ${v.name}! Λύθηκε από το Hogtie.`); notify(v, '🛟 Σε έσωσαν!');
+    if (v && v.level === 3 && others.length && ok.filter(p => p !== v).length >= (r.card.rescueAll ? others.length : Math.ceil(others.length / 2))) {
+      v.pose = ''; setLevel(r, v, v.prevLevel || 0); extra.push(`🛟 Η παρέα έσωσε τη ${v.name}! Λύθηκε από το Hogtie.`); notify(v, '🛟 Σε έσωσαν!');
     }
     r.rescue = null;
   }
@@ -422,6 +473,7 @@ function maybeAutoEnd(r) {
 }
 function reactionRule(r) {
   if (r.card && r.card.rule) return r.card.rule;
+  if (r.card && r.card.fail && ((r.card.kind && r.card.kind !== 'Αν Αποτύχει') || (r.card.ruleOnFail && r.lastFailed))) return r.card.fail;
   const ps = active(r), parts = [];
   if (ps.some(p => [1, 2, 3].includes(p.footwear))) parts.push('Όσες φορούν γόβες ή σαγιονάρες παίζουν ΟΡΘΙΕΣ.');
   if (ps.some(p => p.level >= 1)) parts.push('Όσες έχουν χειροπέδες: κινητό στα δεμένα χέρια, χωρίς τραπέζι.');
@@ -434,7 +486,7 @@ function common(r) {
   const f = DONE[r.phase]; const ps = active(r);
   return {
     code: r.code, joinUrl: r.joinUrl, phase: r.phase, round: r.round, now: Date.now(), endsAt: r.endsAt,
-    paused: r.paused, pausedLeft: r.pausedLeft, showRules: r.showRules, flash: r.flash, settings: r.settings, LEVELS, FOOTWEAR, CUFF_MODES,
+    paused: r.paused, pausedLeft: r.pausedLeft, showRules: r.showRules, flash: r.flash, settings: r.settings, LEVELS, FOOTWEAR, CUFF_MODES, POSES,
     card: cardPublic(r, r.card), showAlbum: r.showAlbum && r.album.length > 0,
     done: f ? ps.filter(f).length : 0, waiting: f ? ps.filter(p => p.connected && !f(p)).map(p => p.name) : [], total: ps.length, reveal: r.reveal, events: r.events,
     rule: r.phase === 'reaction' ? reactionRule(r) : null,
@@ -442,13 +494,13 @@ function common(r) {
     rescue: r.rescue && r.players[r.rescue] ? r.players[r.rescue].name : null,
     winner: r.phase === 'end' ? r.winner : null, series: r.series,
     players: list(r).map(p => ({ pid: p.pid, name: p.name, avatar: p.avatar, connected: p.connected, inMatch: p.inMatch,
-      level: p.level, cuffMode: p.cuffMode, footwear: p.footwear, blind: p.blind, keys: p.keys, virtual: p.virtual, note: p.note, revealed: p.revealed})),
+      level: p.level, pose: p.pose, cuffMode: p.cuffMode, footwear: p.footwear, blind: p.blind, keys: p.keys, virtual: p.virtual, note: p.note, revealed: p.revealed})),
   };
 }
 function meView(r, p) {
   return { partners: partners(r, p), revealed: p.revealed, moves: movesFor(p),
     pid: p.pid, name: p.name, avatar: p.avatar, virtual: p.virtual, inMatch: p.inMatch, role: p.role, points: p.points,
-    level: p.level, cuffMode: p.cuffMode, footwear: p.footwear, blind: p.blind, keys: p.keys, note: p.note, penalties: p.penalties,
+    level: p.level, pose: p.pose, cuffMode: p.cuffMode, footwear: p.footwear, blind: p.blind, keys: p.keys, note: p.note, penalties: p.penalties,
     ability: p.ability, abilityInfo: p.ability ? ABILITIES[p.ability] : null, abilityUsed: p.abilityUsed, offer: p.offer,
     locked: p.locked, action: !!p.action, reaction: p.reaction, vote: p.vote, spy: p.spy, msg: p.msg };
 }
@@ -458,7 +510,7 @@ function sync(r) {
   const c = common(r);
   io.to(r.code + ':tv').emit('tv', { ...c, qr: r.qr, seq: r.phase === 'reaction' ? r.seq : null });
   io.to(r.code + ':host').emit('host', { ...c, qr: r.qr, seq: r.phase === 'reaction' ? r.seq : null, log: r.log, nextCard: r.nextCard,
-    deck: r.deck.map(c => ({ ...c, img: !!c.img, fail: failText(c) })), album: r.album.map(a => ({ id: a.id, by: a.by, at: a.at })), questions: r.questions, nextReact: r.nextReact, PICKS: Object.fromEntries(Object.entries(PICKS).map(([k, v]) => [k, v[0]])),
+    deck: r.deck.map(c => ({ ...c, img: !!c.img, autoFail: failText(c) })), album: r.album.map(a => ({ id: a.id, by: a.by, at: a.at })), questions: r.questions, nextReact: r.nextReact, PICKS: Object.fromEntries(Object.entries(PICKS).map(([k, v]) => [k, v[0]])),
     priv: list(r).map(p => ({ pid: p.pid, name: p.name, role: p.role, ability: p.ability ? ABILITIES[p.ability].name : null,
       abilityUsed: p.abilityUsed, points: p.points, offer: p.offer, locked: p.locked, jammed: p.jammed,
       action: p.action && p.action.type, vote: p.vote && r.players[p.vote] ? r.players[p.vote].name : null })) });
@@ -500,11 +552,35 @@ function hostAction(r, m) {
       if (CUFF_MODES.includes(m.cuffMode)) p.cuffMode = m.cuffMode;
       if (m.fw !== undefined) p.footwear = clamp(m.fw, 0, FOOTWEAR.length - 1);
       if (m.blind !== undefined) p.blind = !!m.blind;
+      if (m.pose !== undefined) { if (POSES[m.pose]) { setLevel(r, p, Math.max(p.level, 2)); p.pose = m.pose; p.poseStep = r.step; } else p.pose = ''; log(r, `Host: ${p.name} → ${statusLabel(p)}`); }
+      if (m.randomPick) randomPick(r, p);
       if (m.keys) p.keys = Math.max(0, p.keys + clamp(m.keys, -1, 1));
       if (m.points) p.points = clamp(p.points + Number(m.points), 0, 200);
       break;
     }
     case 'rules': r.showRules = !r.showRules; break;
+    case 'media': {
+      const x = typeof m.data === 'string' && m.data.match(/^data:image\/(jpeg|png|webp);base64,([A-Za-z0-9+/=]+)$/);
+      if (!MEDIA_KEY.test(m.key || '') || !x) return;
+      fs.mkdirSync(mediaDir(), { recursive: true }); mediaRemoveUploaded(m.key);
+      fs.writeFileSync(path.join(mediaDir(), `${m.key}.${x[1] === 'jpeg' ? 'jpg' : x[1]}`), Buffer.from(x[2], 'base64'));
+      scanMedia(); io.emit('media', mediaPublic()); return;
+    }
+    case 'mediaDel': if (MEDIA_KEY.test(m.key || '')) { mediaRemoveUploaded(m.key); scanMedia(); io.emit('media', mediaPublic()); } return;
+    case 'retarget': {
+      if (r.phase !== 'offer_r' || !r.reveal || r.reveal.success) return;
+      const from = r.players[m.from], to = r.players[m.to];
+      if (!from || !to || from === to || !r.reveal.victims.includes(from.pid) || r.reveal.victims.includes(to.pid)) return;
+      Object.assign(from, r.snaps[from.pid] || {}); delete r.snaps[from.pid];
+      r.snaps[to.pid] = snap(to); applyEffect(r, [to], { ...r.card.eff, swap: false });
+      r.reveal.victims = r.reveal.victims.map(x => (x === from.pid ? to.pid : x));
+      if (r.rescue === from.pid) r.rescue = to.level === 3 ? to.pid : null;
+      notify(from, '✅ Η ποινή σου μεταφέρθηκε σε άλλη παίκτρια.'); notify(to, `⚠️ ΠΟΙΝΗ: ${statusLabel(to)}`);
+      flash(r, `🔁 Αλλαγή Στόχου: η ποινή πάει στη ${to.name}`); log(r, `Host: Αλλαγή Στόχου ${from.name} → ${to.name}`);
+      if (r.settings.auto !== false) r.endsAt = Date.now() + RESULT_S.offer_r * 1000;
+      break;
+    }
+    case 'confirmTarget': if (r.phase === 'offer_r') { r.endsAt = 0; advance(r); } break;
     case 'releaseAll': list(r).forEach(p => setLevel(r, p, 0)); flash(r, '🔓 ΛΥΣΗ ΟΛΩΝ: λύστε όλα τα δεσίματα!'); log(r, 'Λύση Όλων'); break;
     case 'settings':
       if (m.hogtie !== undefined) { r.settings.hogtie = !!m.hogtie; if (!r.settings.hogtie) list(r).forEach(p => { if (p.level === 3) setLevel(r, p, 2); }); }
@@ -557,7 +633,7 @@ function playerAction(r, p, m) {
       const t = r.players[m.target]; if (!t || !t.inMatch || t.level === 0) return;
       p.keys--;
       if (p.jammed) { p.jammed = false; notify(p, '🔒 KEY JAM! Μια Bad Girl μπλόκαρε το Κλειδί σου.'); flash(r, '🔒 Ένα Κλειδί Απελευθέρωσης μπλοκαρίστηκε!'); log(r, `Key Jam: ${p.name}`); break; }
-      setLevel(r, t, t.level - 1);
+      if (t.pose) t.pose = ''; else setLevel(r, t, t.level - 1);
       flash(r, `🗝️ Κλειδί: η ${t.name} τώρα: ${statusLabel(t)}`); log(r, `Κλειδί: ${p.name} → ${t.name}`);
       if (t !== p) notify(t, `🗝️ Η ${p.name} σε έλυσε! Τώρα: ${statusLabel(t)}`);
       break;
@@ -565,7 +641,7 @@ function playerAction(r, p, m) {
     case 'ability': {
       if (!live || p.abilityUsed || !p.ability) return;
       const t = r.players[m.target]; if (!t || !t.inMatch) return;
-      if (p.ability === 'masterKey') { if (t.level === 0) return; setLevel(r, t, 0); flash(r, `✨ Μυστικό Κλειδί! Η ${t.name} απελευθερώθηκε.`); }
+      if (p.ability === 'masterKey') { if (t.level === 0) return; t.pose = ''; setLevel(r, t, 0); flash(r, `✨ Μυστικό Κλειδί! Η ${t.name} απελευθερώθηκε.`); }
       if (p.ability === 'shoeSwitch') {
         if (t === p) return;
         if (p.level > 0) { setLevel(r, p, p.level - 1); raise(r, t, Math.min(maxLevel(r), t.level + 1)); }
@@ -598,6 +674,7 @@ function attachHost(socket, r) { socket.data = { room: r.code, kind: 'host' }; s
 
 io.on('connection', socket => {
   const cur = () => rooms[socket.data.room];
+  socket.emit('media', mediaPublic());
 
   socket.on('host:create', async (m = {}, cb = () => {}) => {
     const key = typeof m.hostKey === 'string' && m.hostKey.length > 10 ? m.hostKey : crypto.randomUUID();
@@ -662,6 +739,7 @@ io.on('connection', socket => {
 // Σε Railway: πρόσθεσε Volume → γεμίζει αυτόματα το RAILWAY_VOLUME_MOUNT_PATH.
 const DATA_DIR = process.env.DATA_DIR || process.env.RAILWAY_VOLUME_MOUNT_PATH || path.join(__dirname, '.data');
 const DATA_FILE = path.join(DATA_DIR, 'rooms.json');
+setImmediate(scanMedia);
 let lastSaved = '';
 function saveRooms() {
   try {

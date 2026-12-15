@@ -1,0 +1,435 @@
+LOCKDOWN & HEELS — PROMPTS ΓΙΑ ΤΙΣ ΕΙΚΟΝΕΣ
+================================================
+Για κάθε εικόνα: φτιάξε την με το prompt και αποθήκευσέ την με το «Όνομα αρχείου» μέσα στον φάκελο public/img/
+(ή ανέβασέ την από το Admin → 🖼️ Εικόνες, στη θέση με το ίδιο όνομα). Δεκτά: .jpg .png .webp
+
+############ ΓΕΝΙΚΕΣ ΕΙΚΟΝΕΣ ############
+
+------------------------------------------------
+Λογότυπο
+Όνομα αρχείου: public/img/logo.jpg
+PROMPT:
+Logo design for a party game called "LOCKDOWN & HEELS — GIRLS' NIGHT EDITION": a glossy pink high-heel stiletto with a silver handcuff around its heel strap and a loop of soft white rope, elegant neon pink, violet and gold, on a transparent or dark background. Include the text "LOCKDOWN & HEELS" in a bold fashion-magazine typeface. Aspect ratio 3:2 horizontal.
+
+------------------------------------------------
+Εικονίδιο κινητού
+Όνομα αρχείου: public/img/icon.jpg
+PROMPT:
+App icon: a single pink high-heel stiletto locked with a small silver handcuff, centered, simple bold shapes, glossy, on a pink-to-violet gradient square background, no text. Style: glossy cinematic party-game art, warm pink, violet and gold neon light, no people, no text, no letters, no logos. Aspect ratio 1:1 square.
+
+------------------------------------------------
+Props στο τραπέζι (Είσοδος)
+Όνομα αρχείου: public/img/props.jpg
+PROMPT:
+Top-down view of a coffee table at a girls' night: silver handcuffs, coils of soft white cotton rope, a pair of red high-heel pumps, colorful flip-flops, sleep masks and silk scarves, champagne glasses, phones with a QR code on screen. Style: glossy cinematic party-game art, warm pink, violet and gold neon light, no people, no text, no letters, no logos. Aspect ratio 16:9 horizontal.
+
+------------------------------------------------
+Φάση 1 — Είσοδος & Dress Code
+Όνομα αρχείου: public/img/phase-1.jpg
+PROMPT:
+A group of 6 women arriving at a girls' night, placing their high heels and flip-flops in front of them, scanning a QR code on a big TV with their phones, rope and handcuffs in the center of the room. Style: glossy cinematic party-game card art, warm pink, violet and gold neon light, cozy living room at a girls' night, playful fun mood, adult women in their late 20s, wearing pajama-party or night-out outfits, realistic proportions, no text, no letters, no logos. Aspect ratio 16:9 horizontal.
+
+------------------------------------------------
+Φάση 2 — Κοινή Δοκιμασία & Προσφορά
+Όνομα αρχείου: public/img/phase-2.jpg
+PROMPT:
+Women sitting in a circle secretly sliding a points slider on their phones, a big TV showing a target number, tension and giggles, heels and flip-flops on their feet. Style: glossy cinematic party-game card art, warm pink, violet and gold neon light, cozy living room at a girls' night, playful fun mood, adult women in their late 20s, wearing pajama-party or night-out outfits, realistic proportions, no text, no letters, no logos. Aspect ratio 16:9 horizontal.
+
+------------------------------------------------
+Φάση 3 — Κρυφό Σαμποτάζ & Επιθέσεις
+Όνομα αρχείου: public/img/phase-3.jpg
+PROMPT:
+Women hiding their phone screens from each other with sneaky smiles, one secretly choosing a target for handcuffs, silver handcuffs and a swapped pair of heels visible, spy mood with violet light. Style: glossy cinematic party-game card art, warm pink, violet and gold neon light, cozy living room at a girls' night, playful fun mood, adult women in their late 20s, wearing pajama-party or night-out outfits, realistic proportions, no text, no letters, no logos. Aspect ratio 16:9 horizontal.
+
+------------------------------------------------
+Φάση 4 — Γρήγορη Δοκιμασία Αντίδρασης & Ισορροπίας
+Όνομα αρχείου: public/img/phase-4.jpg
+PROMPT:
+Women racing to tap colorful codes on their phones as fast as possible, some balancing on one foot in flip-flops, one in handcuffs holding her phone, motion and speed lines. Style: glossy cinematic party-game card art, warm pink, violet and gold neon light, cozy living room at a girls' night, playful fun mood, adult women in their late 20s, wearing pajama-party or night-out outfits, realistic proportions, no text, no letters, no logos. Aspect ratio 16:9 horizontal.
+
+------------------------------------------------
+Φάση 5 — Ψηφοφορία «Συναγερμός Hogtie»
+Όνομα αρχείου: public/img/phase-5.jpg
+PROMPT:
+Women pointing at each other and voting on their phones, red alarm light, a soft rope coil ready on the sofa for the "Hogtie Alarm". Style: glossy cinematic party-game card art, warm pink, violet and gold neon light, cozy living room at a girls' night, playful fun mood, adult women in their late 20s, wearing pajama-party or night-out outfits, realistic proportions, no text, no letters, no logos. Aspect ratio 16:9 horizontal.
+
+------------------------------------------------
+Τελική Οθόνη
+Όνομα αρχείου: public/img/end.jpg
+PROMPT:
+End of the game: women on a sofa laughing, some still in handcuffs and rope, heels and flip-flops scattered, confetti, a winner celebration. Style: glossy cinematic party-game card art, warm pink, violet and gold neon light, cozy living room at a girls' night, playful fun mood, adult women in their late 20s, wearing pajama-party or night-out outfits, realistic proportions, no text, no letters, no logos. Aspect ratio 16:9 horizontal.
+
+------------------------------------------------
+Κάρτα Ρόλου — Squad
+Όνομα αρχείου: public/img/role-squad.jpg
+PROMPT:
+Role card art "THE SQUAD": three women standing together confidently, arms linked, wearing heels, soft pink heroic light, a small golden key glowing. Style: glossy cinematic party-game card art, warm pink, violet and gold neon light, cozy living room at a girls' night, playful fun mood, adult women in their late 20s, wearing pajama-party or night-out outfits, realistic proportions, no text, no letters, no logos. Aspect ratio 3:4 vertical.
+
+------------------------------------------------
+Κάρτα Ρόλου — Bad Girl
+Όνομα αρχείου: public/img/role-bad.jpg
+PROMPT:
+Role card art "BAD GIRL": one woman with a mischievous smile, holding a coil of white rope and silver handcuffs behind her back, wearing red stilettos, dark violet light. Style: glossy cinematic party-game card art, warm pink, violet and gold neon light, cozy living room at a girls' night, playful fun mood, adult women in their late 20s, wearing pajama-party or night-out outfits, realistic proportions, no text, no letters, no logos. Aspect ratio 3:4 vertical.
+
+------------------------------------------------
+Νίκη Squad
+Όνομα αρχείου: public/img/win-squad.jpg
+PROMPT:
+The Squad wins: women free of all ties, celebrating with golden keys raised, heels and flip-flops, pink confetti. Style: glossy cinematic party-game card art, warm pink, violet and gold neon light, cozy living room at a girls' night, playful fun mood, adult women in their late 20s, wearing pajama-party or night-out outfits, realistic proportions, no text, no letters, no logos. Aspect ratio 16:9 horizontal.
+
+------------------------------------------------
+Νίκη Bad Girls
+Όνομα αρχείου: public/img/win-bad.jpg
+PROMPT:
+The Bad Girls win: two women in red heels grinning in front of the rest of the group who sit tied with rope and handcuffs, dramatic violet and red light. Style: glossy cinematic party-game card art, warm pink, violet and gold neon light, cozy living room at a girls' night, playful fun mood, adult women in their late 20s, wearing pajama-party or night-out outfits, realistic proportions, no text, no letters, no logos. Aspect ratio 16:9 horizontal.
+
+------------------------------------------------
+Ελεύθερη
+Όνομα αρχείου: public/img/level-0.jpg
+PROMPT:
+A woman standing free and relaxed, hands up happily, wearing her own shoes, no ties at all. Style: glossy cinematic party-game card art, warm pink, violet and gold neon light, cozy living room at a girls' night, playful fun mood, adult women in their late 20s, wearing pajama-party or night-out outfits, realistic proportions, no text, no letters, no logos. Aspect ratio 1:1 square.
+
+------------------------------------------------
+Χειροπέδες
+Όνομα αρχείου: public/img/level-1.jpg
+PROMPT:
+Close view of a woman's wrists in silver handcuffs in front of her, sitting on a sofa, wearing heels. Style: glossy cinematic party-game card art, warm pink, violet and gold neon light, cozy living room at a girls' night, playful fun mood, adult women in their late 20s, wearing pajama-party or night-out outfits, realistic proportions, no text, no letters, no logos. Aspect ratio 1:1 square.
+
+------------------------------------------------
+Σχοινί Αστραγάλων / Καρπών
+Όνομα αρχείου: public/img/level-2.jpg
+PROMPT:
+Close view of a woman's ankles tied together with soft white cotton rope, wearing flip-flops, and her wrists tied in front with the same rope. Style: glossy cinematic party-game card art, warm pink, violet and gold neon light, cozy living room at a girls' night, playful fun mood, adult women in their late 20s, wearing pajama-party or night-out outfits, realistic proportions, no text, no letters, no logos. Aspect ratio 1:1 square.
+
+------------------------------------------------
+Hogtie Lockdown
+Όνομα αρχείου: public/img/level-3.jpg
+PROMPT:
+A woman lying on her side on a soft mattress in a playful hogtie: wrists and ankles connected behind her with soft white cotton rope. Style: glossy cinematic party-game card art, warm pink, violet and gold neon light, cozy living room at a girls' night, playful fun mood, adult women in their late 20s, wearing pajama-party or night-out outfits, realistic proportions, no text, no letters, no logos. Aspect ratio 1:1 square.
+
+------------------------------------------------
+Στάση «Τ» Ξυπόλητη
+Όνομα αρχείου: public/img/pose-T.jpg
+PROMPT:
+A barefoot woman standing in a "T" pose, arms stretched to the sides and tied with white rope to a horizontal bar, ankles tied together. Style: glossy cinematic party-game card art, warm pink, violet and gold neon light, cozy living room at a girls' night, playful fun mood, adult women in their late 20s, wearing pajama-party or night-out outfits, realistic proportions, no text, no letters, no logos. Aspect ratio 1:1 square.
+
+------------------------------------------------
+Ανοιχτό Δέσιμο στο Κρεβάτι (X-Spread)
+Όνομα αρχείου: public/img/pose-bed.jpg
+PROMPT:
+A woman in pajamas lying on her back on a bed, wrists and ankles tied with white rope toward the four corners. Style: glossy cinematic party-game card art, warm pink, violet and gold neon light, cozy living room at a girls' night, playful fun mood, adult women in their late 20s, wearing pajama-party or night-out outfits, realistic proportions, no text, no letters, no logos. Aspect ratio 1:1 square.
+
+------------------------------------------------
+Δέσιμο Ψηλά & Στάση στις Μύτες
+Όνομα αρχείου: public/img/pose-tiptoe.jpg
+PROMPT:
+A barefoot woman with wrists tied together above her head to a hook with white rope, ankles tied together, standing on tiptoes. Style: glossy cinematic party-game card art, warm pink, violet and gold neon light, cozy living room at a girls' night, playful fun mood, adult women in their late 20s, wearing pajama-party or night-out outfits, realistic proportions, no text, no letters, no logos. Aspect ratio 1:1 square.
+
+------------------------------------------------
+Δέσιμο Γονατιστή με Χέρια Πίσω
+Όνομα αρχείου: public/img/pose-kneel.jpg
+PROMPT:
+A woman kneeling on a cushion, wrists tied behind her back and ankles tied with white rope, flip-flops on the floor in front of her. Style: glossy cinematic party-game card art, warm pink, violet and gold neon light, cozy living room at a girls' night, playful fun mood, adult women in their late 20s, wearing pajama-party or night-out outfits, realistic proportions, no text, no letters, no logos. Aspect ratio 1:1 square.
+
+------------------------------------------------
+Δέσιμο Αγκώνων & Καρπών Πίσω
+Όνομα αρχείου: public/img/pose-elbows.jpg
+PROMPT:
+A barefoot woman seen from behind at an angle, wrists and elbows tied behind her back with white rope. Style: glossy cinematic party-game card art, warm pink, violet and gold neon light, cozy living room at a girls' night, playful fun mood, adult women in their late 20s, wearing pajama-party or night-out outfits, realistic proportions, no text, no letters, no logos. Aspect ratio 1:1 square.
+
+------------------------------------------------
+Δέσιμο Καρέκλας
+Όνομα αρχείου: public/img/pose-chair.jpg
+PROMPT:
+A woman seated on a chair, wrists tied behind the chair back, each ankle tied separately to the front chair legs with white rope. Style: glossy cinematic party-game card art, warm pink, violet and gold neon light, cozy living room at a girls' night, playful fun mood, adult women in their late 20s, wearing pajama-party or night-out outfits, realistic proportions, no text, no letters, no logos. Aspect ratio 1:1 square.
+
+------------------------------------------------
+Αντίστροφο Hogtie
+Όνομα αρχείου: public/img/pose-revhog.jpg
+PROMPT:
+A barefoot woman lying on her side on a bed in a reverse hogtie, wrists and ankles connected behind her with white rope. Style: glossy cinematic party-game card art, warm pink, violet and gold neon light, cozy living room at a girls' night, playful fun mood, adult women in their late 20s, wearing pajama-party or night-out outfits, realistic proportions, no text, no letters, no logos. Aspect ratio 1:1 square.
+
+------------------------------------------------
+Κανονικά Παπούτσια
+Όνομα αρχείου: public/img/fw-0.jpg
+PROMPT:
+A pair of everyday women's sneakers / flats on a rug, product shot. Style: glossy cinematic party-game art, warm pink, violet and gold neon light, no people, no text, no letters, no logos. Aspect ratio 1:1 square.
+
+------------------------------------------------
+Γόβες / Τακούνια
+Όνομα αρχείου: public/img/fw-1.jpg
+PROMPT:
+A pair of glossy red high-heel stiletto pumps on a rug, product shot. Style: glossy cinematic party-game art, warm pink, violet and gold neon light, no people, no text, no letters, no logos. Aspect ratio 1:1 square.
+
+------------------------------------------------
+Σαγιονάρες
+Όνομα αρχείου: public/img/fw-2.jpg
+PROMPT:
+A pair of colorful women's flip-flops on a rug, product shot. Style: glossy cinematic party-game art, warm pink, violet and gold neon light, no people, no text, no letters, no logos. Aspect ratio 1:1 square.
+
+------------------------------------------------
+1 Σαγιονάρα
+Όνομα αρχείου: public/img/fw-3.jpg
+PROMPT:
+A single pink flip-flop alone in the center of a coffee table, spotlight, its pair missing. Style: glossy cinematic party-game art, warm pink, violet and gold neon light, no people, no text, no letters, no logos. Aspect ratio 1:1 square.
+
+------------------------------------------------
+Ξυπόλητη
+Όνομα αρχείου: public/img/fw-4.jpg
+PROMPT:
+A woman's bare feet with painted toenails on a soft rug, shoes placed aside. Style: glossy cinematic party-game card art, warm pink, violet and gold neon light, cozy living room at a girls' night, playful fun mood, adult women in their late 20s, wearing pajama-party or night-out outfits, realistic proportions, no text, no letters, no logos. Aspect ratio 1:1 square.
+
+------------------------------------------------
+Μάσκα Ύπνου
+Όνομα αρχείου: public/img/blind.jpg
+PROMPT:
+A satin pink sleep mask and a silk scarf on a pillow. Style: glossy cinematic party-game art, warm pink, violet and gold neon light, no people, no text, no letters, no logos. Aspect ratio 1:1 square.
+
+------------------------------------------------
+Χειροπέδες / Σχοινί
+Όνομα αρχείου: public/img/sab-cuff.jpg
+PROMPT:
+Silver handcuffs and a coil of white cotton rope, icon-like product shot. Style: glossy cinematic party-game art, warm pink, violet and gold neon light, no people, no text, no letters, no logos. Aspect ratio 1:1 square.
+
+------------------------------------------------
+Αλλαγή Υποδημάτων
+Όνομα αρχείου: public/img/sab-swap.jpg
+PROMPT:
+A high heel and a flip-flop crossing each other in a swap, icon-like. Style: glossy cinematic party-game art, warm pink, violet and gold neon light, no people, no text, no letters, no logos. Aspect ratio 1:1 square.
+
+------------------------------------------------
+Σκανάρισμα
+Όνομα αρχείου: public/img/sab-spy.jpg
+PROMPT:
+A smartphone with a glowing scanner beam and a magnifying glass, spy mood, icon-like. Style: glossy cinematic party-game art, warm pink, violet and gold neon light, no people, no text, no letters, no logos. Aspect ratio 1:1 square.
+
+------------------------------------------------
+Κλειδί Απελευθέρωσης
+Όνομα αρχείου: public/img/key.jpg
+PROMPT:
+A small ornate golden release key glowing, with a tiny pink ribbon, icon-like. Style: glossy cinematic party-game art, warm pink, violet and gold neon light, no people, no text, no letters, no logos. Aspect ratio 1:1 square.
+
+------------------------------------------------
+Κρυφό Κλειδί (Master Key)
+Όνομα αρχείου: public/img/ability-masterKey.jpg
+PROMPT:
+A magical golden master key opening silver handcuffs and loosening white rope, sparkles. Style: glossy cinematic party-game card art, warm pink, violet and gold neon light, cozy living room at a girls' night, playful fun mood, adult women in their late 20s, wearing pajama-party or night-out outfits, realistic proportions, no text, no letters, no logos. Aspect ratio 3:2 horizontal.
+
+------------------------------------------------
+Αλλαγή Στόχου (Shoe Switch)
+Όνομα αρχείου: public/img/ability-shoeSwitch.jpg
+PROMPT:
+A woman cleverly passing her rope and her heels over to another surprised woman, swirl arrows. Style: glossy cinematic party-game card art, warm pink, violet and gold neon light, cozy living room at a girls' night, playful fun mood, adult women in their late 20s, wearing pajama-party or night-out outfits, realistic proportions, no text, no letters, no logos. Aspect ratio 3:2 horizontal.
+
+------------------------------------------------
+Αιφνίδιο Hogtie (Ambush Tie)
+Όνομα αρχείου: public/img/ability-ambush.jpg
+PROMPT:
+A sneaky woman in red heels surprising a handcuffed friend with a coil of white rope, the friend gasping and laughing. Style: glossy cinematic party-game card art, warm pink, violet and gold neon light, cozy living room at a girls' night, playful fun mood, adult women in their late 20s, wearing pajama-party or night-out outfits, realistic proportions, no text, no letters, no logos. Aspect ratio 3:2 horizontal.
+
+------------------------------------------------
+Κλείδωμα Κλειδιών (Key Jam)
+Όνομα αρχείου: public/img/ability-keyJam.jpg
+PROMPT:
+A golden key jammed and stuck inside a silver padlock, a smirking woman in the background. Style: glossy cinematic party-game card art, warm pink, violet and gold neon light, cozy living room at a girls' night, playful fun mood, adult women in their late 20s, wearing pajama-party or night-out outfits, realistic proportions, no text, no letters, no logos. Aspect ratio 3:2 horizontal.
+
+############ ΚΑΡΤΕΣ (33) ############
+
+------------------------------------------------
+1. «Παγίδα στα Τακούνια» — Αν Αποτύχει: Οι 2 παίκτριες με τη μικρότερη προσφορά φορούν γυναικεία παπούτσια / γόβες και δένουν τους αστραγάλους τους μαζί με βαμβακερό σχοινί για 1 γύρο.
+Όνομα αρχείου: public/img/card-heels-fog.jpg
+PROMPT:
+Two women standing on a living-room "runway" made of a rug, light fog around them, both wearing high-heel stiletto pumps, their ankles tied together with soft white cotton rope, wobbling and laughing while friends cheer from the sofa. Style: glossy cinematic party-game card art, warm pink, violet and gold neon light, cozy living room at a girls' night, playful fun mood, adult women in their late 20s, wearing pajama-party or night-out outfits, realistic proportions, no text, no letters, no logos. Aspect ratio 3:4 vertical.
+
+------------------------------------------------
+2. «Σαγιονάρες στην Ισορροπία» — Δοκιμασία: Στην επόμενη δοκιμασία κινητού, όσες φορούν σαγιονάρες πρέπει να παίζουν όρθιες στηρίζοντας το βάρος στο ένα πόδι· όποια χάσει ισορροπία, περνάει χειροπέδες μπροστά.
+Όνομα αρχείου: public/img/card-flipflop-balance.jpg
+PROMPT:
+A group of women all wearing colorful flip-flops, each standing on one foot trying to keep balance while tapping a smartphone screen, one of them losing balance, a pair of handcuffs on the coffee table in front. Style: glossy cinematic party-game card art, warm pink, violet and gold neon light, cozy living room at a girls' night, playful fun mood, adult women in their late 20s, wearing pajama-party or night-out outfits, realistic proportions, no text, no letters, no logos. Aspect ratio 3:4 vertical.
+
+------------------------------------------------
+3. «Διπλές Χειροπέδες» — Αν Αποτύχει: Η παίκτρια με τους λιγότερους πόντους δένεται με χειροπέδες (μπροστά ή δίπλα με συμπαίκτρια) για 1 γύρο.
+Όνομα αρχείου: public/img/card-double-cuffs.jpg
+PROMPT:
+Two women sitting side by side on a sofa, one wrist of each joined together by a single pair of silver handcuffs, wearing heels, laughing, holding phones with their free hands. Style: glossy cinematic party-game card art, warm pink, violet and gold neon light, cozy living room at a girls' night, playful fun mood, adult women in their late 20s, wearing pajama-party or night-out outfits, realistic proportions, no text, no letters, no logos. Aspect ratio 3:4 vertical.
+
+------------------------------------------------
+4. «Βαμβακερό Σχοινί στους Αστραγάλους» — Αν Αποτύχει: Η παίκτρια με τη χαμηλότερη προσφορά δένει τους αστραγάλους της με βαμβακερό σχοινί (μικρή απόσταση βηματισμού) και φοράει σαγιονάρες μέχρι την επόμενη ψηφοφορία.
+Όνομα αρχείου: public/img/card-cotton-rope.jpg
+PROMPT:
+A woman sitting on a sofa wearing flip-flops, her ankles tied with soft white cotton rope with a short gap for small steps, friends pointing and laughing. Style: glossy cinematic party-game card art, warm pink, violet and gold neon light, cozy living room at a girls' night, playful fun mood, adult women in their late 20s, wearing pajama-party or night-out outfits, realistic proportions, no text, no letters, no logos. Aspect ratio 3:4 vertical.
+
+------------------------------------------------
+5. «Hogtie Συναγερμός (60 Δευτ.)» — Αν Αποτύχει: Η παίκτρια που έχει ήδη τις περισσότερες ποινές μπαίνει σε ελεγχόμενο Hogtie πάνω σε καναπέ/στρώμα (με μαλακό βαμβακερό σχοινί και γρήγορο κόμπο ασφαλείας) για 1 γύρο ή μέχρι να λυθεί με Κλειδί Απελευθέρωσης.
+Όνομα αρχείου: public/img/card-hog-alarm.jpg
+PROMPT:
+A woman lying on her side on a soft mattress on the floor in a playful hogtie: wrists and ankles tied behind her with soft white cotton rope, red alarm light glow, friends around holding phones with a 60-second countdown vibe. Style: glossy cinematic party-game card art, warm pink, violet and gold neon light, cozy living room at a girls' night, playful fun mood, adult women in their late 20s, wearing pajama-party or night-out outfits, realistic proportions, no text, no letters, no logos. Aspect ratio 3:4 vertical.
+
+------------------------------------------------
+6. «Κλοπή Σαγιονάρας» — Αν Αποτύχει: Η παίκτρια που ψήφισε τελευταία βγάζει τη μία της σαγιονάρα (μένει στο κέντρο) και δένει τον αντίστοιχο αστράγαλο με βαμβακερό σχοινί.
+Όνομα αρχείου: public/img/card-stolen-flipflop.jpg
+PROMPT:
+A woman wearing only one flip-flop, the other flip-flop placed in the center of the room on a coffee table, her bare ankle tied with soft white cotton rope, playful pout. Style: glossy cinematic party-game card art, warm pink, violet and gold neon light, cozy living room at a girls' night, playful fun mood, adult women in their late 20s, wearing pajama-party or night-out outfits, realistic proportions, no text, no letters, no logos. Aspect ratio 3:4 vertical.
+
+------------------------------------------------
+7. «Χειροπέδες & Ψηλά Παπούτσια» — Δοκιμασία: Όποια φοράει γυναικεία παπούτσια με τακούνι και χειροπέδες πρέπει να ολοκληρώσει τη δοκιμασία κωδικού στο κινητό χωρίς να ακουμπήσει το κινητό σε τραπέζι.
+Όνομα αρχείου: public/img/card-cuffs-heels.jpg
+PROMPT:
+A woman in high heels with her wrists in silver handcuffs in front, holding a smartphone in her cuffed hands and typing a code, concentrated, friends watching closely. Style: glossy cinematic party-game card art, warm pink, violet and gold neon light, cozy living room at a girls' night, playful fun mood, adult women in their late 20s, wearing pajama-party or night-out outfits, realistic proportions, no text, no letters, no logos. Aspect ratio 3:4 vertical.
+
+------------------------------------------------
+8. «Αγώνας Δεμένων Ποδιών (3-Legged Trap)» — Αν Αποτύχει: Δύο παίκτριες που επέλεξαν χαμηλή προσφορά δένουν τους διπλανούς αστραγάλους τους με βαμβακερό σχοινί και κινούνται μαζί με σαγιονάρες για 1 γύρο.
+Όνομα αρχείου: public/img/card-side-by-side.jpg
+PROMPT:
+Two women in flip-flops standing side by side, their inner ankles tied together with soft white cotton rope like a three-legged race, trying to walk together across the living room, laughing. Style: glossy cinematic party-game card art, warm pink, violet and gold neon light, cozy living room at a girls' night, playful fun mood, adult women in their late 20s, wearing pajama-party or night-out outfits, realistic proportions, no text, no letters, no logos. Aspect ratio 3:4 vertical.
+
+------------------------------------------------
+9. «Ελεύθερη Πτώση στο Hogtie» — Αν Αποτύχει: Η παίκτρια με 0 πόντους (ή η πρώτη στην κατάταξη ποινών) μπαίνει σε Hogtie για 1 γύρο· αν οι υπόλοιπες βγάλουν σωστό σκορ στην επόμενη δοκιμασία ταχύτητας, τη λύνουν αμέσως.
+Όνομα αρχείου: public/img/card-free-fall.jpg
+PROMPT:
+A woman in a playful hogtie on a sofa (wrists and ankles tied behind with soft cotton rope) while the other women frantically tap their phones to rescue her, a big "0 points" vibe with an empty points counter glowing. Style: glossy cinematic party-game card art, warm pink, violet and gold neon light, cozy living room at a girls' night, playful fun mood, adult women in their late 20s, wearing pajama-party or night-out outfits, realistic proportions, no text, no letters, no logos. Aspect ratio 3:4 vertical.
+
+------------------------------------------------
+10. «Χειροπέδες Πίσω από την Πλάτη» — Αν Αποτύχει: Η παίκτρια με τις περισσότερες ψήφους από τον προηγούμενο γύρο περνάει χειροπέδες (με άνεση) και παίζει την επόμενη φάση με βοήθεια στην οθόνη από συμπαίκτρια που διαλέγει η ίδια.
+Όνομα αρχείου: public/img/card-behind-back.jpg
+PROMPT:
+A woman sitting with her hands handcuffed behind her back, wearing heels, a friend next to her holding the phone for her and tapping the screen on her behalf. Style: glossy cinematic party-game card art, warm pink, violet and gold neon light, cozy living room at a girls' night, playful fun mood, adult women in their late 20s, wearing pajama-party or night-out outfits, realistic proportions, no text, no letters, no logos. Aspect ratio 3:4 vertical.
+
+------------------------------------------------
+11. «Πασαρέλα με Σαγιονάρες & Σχοινί» — Δοκιμασία: Οι παίκτριες που φορούν σαγιονάρες και έχουν δεμένους αστραγάλους πρέπει να κάνουν 3 βήματα μπρος-πίσω χωρίς να χάσουν σαγιονάρα μόλις ακουστεί το σήμα στην TV.
+Όνομα αρχείου: public/img/card-seated-runway.jpg
+PROMPT:
+Women wearing flip-flops with ankles tied by soft cotton rope taking small steps forward and back on a rug, trying not to lose a flip-flop, a TV in the background flashing a signal. Style: glossy cinematic party-game card art, warm pink, violet and gold neon light, cozy living room at a girls' night, playful fun mood, adult women in their late 20s, wearing pajama-party or night-out outfits, realistic proportions, no text, no letters, no logos. Aspect ratio 3:4 vertical.
+
+------------------------------------------------
+12. «Ανταλλαγή Παπουτσιών & Κλειδιού» — Αν Αποτύχει: Η παίκτρια με τη μεγαλύτερη ενέργεια διαλέγει 2 παίκτριες να ανταλλάξουν γυναικεία παπούτσια ή σαγιονάρες, ενώ η μία από τις δύο δένεται με βαμβακερό σχοινί στους καρπούς.
+Όνομα αρχείου: public/img/card-shoe-swap.jpg
+PROMPT:
+Two women exchanging shoes: one handing over high heels, the other handing over flip-flops, one of them has her wrists tied in front with soft white cotton rope, a third woman pointing and choosing them. Style: glossy cinematic party-game card art, warm pink, violet and gold neon light, cozy living room at a girls' night, playful fun mood, adult women in their late 20s, wearing pajama-party or night-out outfits, realistic proportions, no text, no letters, no logos. Aspect ratio 3:4 vertical.
+
+------------------------------------------------
+13. «Διπλό Δέσιμο Αστραγάλων & Χειροπέδων» — Αν Αποτύχει: Όποια παίκτρια έχει ήδη χειροπέδες δένει επιπλέον τους αστραγάλους της με βαμβακερό σχοινί για 1 γύρο.
+Όνομα αρχείου: public/img/card-full-lock.jpg
+PROMPT:
+A woman already in silver handcuffs in front, now also with her ankles tied together with soft white cotton rope, sitting on a sofa wearing heels, dramatic red light. Style: glossy cinematic party-game card art, warm pink, violet and gold neon light, cozy living room at a girls' night, playful fun mood, adult women in their late 20s, wearing pajama-party or night-out outfits, realistic proportions, no text, no letters, no logos. Aspect ratio 3:4 vertical.
+
+------------------------------------------------
+14. «Σαγιονάρα σε Παγίδα Κωδικού» — Δοκιμασία: Όλες κρατούν μία σαγιονάρα στο ένα χέρι και παίζουν με το άλλο χέρι στο κινητό· όποια αφήσει τη σαγιονάρα ή πατήσει λάθος κωδικό, περνάει χειροπέδες.
+Όνομα αρχείου: public/img/card-code-trap.jpg
+PROMPT:
+Women each holding one flip-flop in one hand and tapping a colorful code on a smartphone with the other hand, handcuffs dangling from the table edge, tense fun moment. Style: glossy cinematic party-game card art, warm pink, violet and gold neon light, cozy living room at a girls' night, playful fun mood, adult women in their late 20s, wearing pajama-party or night-out outfits, realistic proportions, no text, no letters, no logos. Aspect ratio 3:4 vertical.
+
+------------------------------------------------
+15. «Hogtie με Χρονόμετρο Διάσωσης» — Αν Αποτύχει: Μία παίκτρια μπαίνει σε Hogtie σε άνετη θέση· η ομάδα έχει 20 δευτερόλεπτα στη δοκιμασία αντίδρασης να βρει τον κωδικό για να τη λύσει.
+Όνομα αρχείου: public/img/card-rescue-timer.jpg
+PROMPT:
+A woman in a comfortable playful hogtie on cushions (wrists and ankles tied behind with soft cotton rope) while friends race against a big 20-second timer on the TV, tapping phones to free her. Style: glossy cinematic party-game card art, warm pink, violet and gold neon light, cozy living room at a girls' night, playful fun mood, adult women in their late 20s, wearing pajama-party or night-out outfits, realistic proportions, no text, no letters, no logos. Aspect ratio 3:4 vertical.
+
+------------------------------------------------
+16. «Βαμβακερό Σχοινί σε Ζευγάρι» — Αν Αποτύχει: Οι 2 παίκτριες που επέλεξαν ακριβώς το ίδιο ποσό δένουν τους καρπούς τους με βαμβακερό σχοινί (ή φορούν κοινή ζώνη/σχοινί) για 1 γύρο.
+Όνομα αρχείου: public/img/card-same-fate.jpg
+PROMPT:
+Two women sitting next to each other with their wrists tied together with one soft white cotton rope, wearing heels, looking at each other suspiciously and laughing. Style: glossy cinematic party-game card art, warm pink, violet and gold neon light, cozy living room at a girls' night, playful fun mood, adult women in their late 20s, wearing pajama-party or night-out outfits, realistic proportions, no text, no letters, no logos. Aspect ratio 3:4 vertical.
+
+------------------------------------------------
+17. «Κρίση Τακουνιού» — Αν Αποτύχει: Όσες φορούν γυναικεία παπούτσια μένουν ακίνητες όσο διαρκεί η αντίστροφη μέτρηση και όποια κουνηθεί παίρνει χειροπέδες για τον επόμενο γύρο.
+Όνομα αρχείου: public/img/card-heel-freeze.jpg
+PROMPT:
+Women in high-heel pumps frozen still like statues mid-pose during a countdown on the TV, one of them wobbling, a pair of handcuffs ready on the table. Style: glossy cinematic party-game card art, warm pink, violet and gold neon light, cozy living room at a girls' night, playful fun mood, adult women in their late 20s, wearing pajama-party or night-out outfits, realistic proportions, no text, no letters, no logos. Aspect ratio 3:4 vertical.
+
+------------------------------------------------
+18. «Απελευθέρωση με Σαγιονάρες» — Δοκιμασία: Η πρώτη παίκτρια που θα απαντήσει σωστά στη δοκιμασία κερδίζει Κλειδί Απελευθέρωσης και διαλέγει ποια παίκτρια θα βγάλει χειροπέδες, σχοινί ή Hogtie.
+Όνομα αρχείου: public/img/card-key-flipflop.jpg
+PROMPT:
+A woman holding a small golden release key on a flip-flop like a prize, celebrating after winning on her phone, a tied-up friend on the sofa looking hopeful. Style: glossy cinematic party-game card art, warm pink, violet and gold neon light, cozy living room at a girls' night, playful fun mood, adult women in their late 20s, wearing pajama-party or night-out outfits, realistic proportions, no text, no letters, no logos. Aspect ratio 3:4 vertical.
+
+------------------------------------------------
+19. «Χειροπέδες & Σχοινί Στον Τελικό Γύρο» — Αν Αποτύχει: Η παίκτρια με τη χαμηλότερη προσφορά δένεται με βαμβακερό σχοινί και χειροπέδες μέχρι το τέλος του γύρου (εκτός αν χρησιμοποιηθεί Μυστική Ικανότητα).
+Όνομα αρχείου: public/img/card-final-collapse.jpg
+PROMPT:
+Final-round drama: a woman with her wrists in silver handcuffs and her ankles tied with soft white cotton rope, sitting in the center of the room, red and gold "final round" lighting. Style: glossy cinematic party-game card art, warm pink, violet and gold neon light, cozy living room at a girls' night, playful fun mood, adult women in their late 20s, wearing pajama-party or night-out outfits, realistic proportions, no text, no letters, no logos. Aspect ratio 3:4 vertical.
+
+------------------------------------------------
+20. «Τελική Αναμέτρηση Hogtie vs Ελευθερία» — Αν Αποτύχει: Η πιο ύποπτη παίκτρια μπαίνει σε Hogtie για τον τελευταίο γύρο· αν στο τέλος του γύρου οι Bad Girls έχουν καταφέρει να κλειδώσουν με χειροπέδες, σχοινί ή Hogtie τη μισή ή περισσότερη παρέα, κερδίζουν εκείνες!
+Όνομα αρχείου: public/img/card-final-showdown.jpg
+PROMPT:
+Final showdown: a woman in a playful hogtie on the sofa with soft cotton rope, the rest of the group split into two sides staring each other down, half of them in handcuffs or rope, dramatic gold and red light. Style: glossy cinematic party-game card art, warm pink, violet and gold neon light, cozy living room at a girls' night, playful fun mood, adult women in their late 20s, wearing pajama-party or night-out outfits, realistic proportions, no text, no letters, no logos. Aspect ratio 3:4 vertical.
+
+------------------------------------------------
+21. «Σφιχτό Δέσιμο Καρπών & Τακούνια» — Αν Αποτύχει: Οι 2 παίκτριες με τη μικρότερη προσφορά δένουν τους καρπούς τους με κανονικό σχοινί (μπροστά ή πίσω) και φορούν γόβες ή ψηλά παπούτσια για τον επόμενο γύρο. Στην αμέσως επόμενη δοκιμασία στο κινητό πρέπει να πατήσουν τον κωδικό χωρίς να ακουμπήσουν το κινητό κάτω και χωρίς να βγάλουν τα παπούτσια τους.
+Όνομα αρχείου: public/img/card-d-wrists-heels.jpg
+PROMPT:
+Two women in high heels with their wrists tied with white rope (one in front, one behind), holding phones in the air without putting them down, determined and laughing. Style: glossy cinematic party-game card art, warm pink, violet and gold neon light, cozy living room at a girls' night, playful fun mood, adult women in their late 20s, wearing pajama-party or night-out outfits, realistic proportions, no text, no letters, no logos. Aspect ratio 3:4 vertical.
+
+------------------------------------------------
+22. «Δέσιμο Αστραγάλων με Σαγιονάρες» — Αν Αποτύχει: Η παίκτρια που συγκέντρωσε τις περισσότερες ψήφους ή έδωσε τη χαμηλότερη προσφορά δένει τους αστραγάλους της με κανονικό σχοινί φορώντας σαγιονάρες. Στη δοκιμασία ταχύτητας/ισορροπίας πρέπει να σταθεί όρθια και να πατήσει το κουμπί στο κινητό χωρίς να χάσει την ισορροπία της ή να της φύγουν οι σαγιονάρες.
+Όνομα αρχείου: public/img/card-d-ankles-flipflops.jpg
+PROMPT:
+A woman wearing flip-flops with her ankles tied together with white rope, standing upright and balancing while tapping a button on her phone, friends watching. Style: glossy cinematic party-game card art, warm pink, violet and gold neon light, cozy living room at a girls' night, playful fun mood, adult women in their late 20s, wearing pajama-party or night-out outfits, realistic proportions, no text, no letters, no logos. Aspect ratio 3:4 vertical.
+
+------------------------------------------------
+23. «Διπλό Δέσιμο σε Ζευγάρι» — Αν Αποτύχει: Δύο παίκτριες που επέλεξαν χαμηλή προσφορά ή ψηφίστηκαν δένουν η μία την άλλη με κανονικό σχοινί στους καρπούς ή τους αστραγάλους (και ανταλλάσσουν παπούτσια/σαγιονάρες). Πρέπει να ολοκληρώσουν την επόμενη δοκιμασία συντονισμένα ως ζευγάρι.
+Όνομα αρχείου: public/img/card-d-pair.jpg
+PROMPT:
+Two women tied to each other with white rope at the wrists, swapping one high heel for one flip-flop, moving in sync as a pair while holding one phone together. Style: glossy cinematic party-game card art, warm pink, violet and gold neon light, cozy living room at a girls' night, playful fun mood, adult women in their late 20s, wearing pajama-party or night-out outfits, realistic proportions, no text, no letters, no logos. Aspect ratio 3:4 vertical.
+
+------------------------------------------------
+24. «Κανονικό Hogtie με Χρονόμετρο» — Αν Αποτύχει: Η παίκτρια με τις περισσότερες ποινές ή 0 πόντους μπαίνει σε πλήρες hogtie με κανονικό σχοινί (σύνδεση καρπών και αστραγάλων) πάνω στον καναπέ ή σε μαξιλάρια. Η υπόλοιπη παρέα έχει 20 δευτερόλεπτα στη δοκιμασία κωδικού στην οθόνη/κινητό για να κερδίσει Κλειδί Απελευθέρωσης και να τη λύσει· αν αποτύχει, μένει δεμένη μέχρι το τέλος του γύρου ή μέχρι να χρησιμοποιηθεί κάρτα/κλειδί.
+Όνομα αρχείου: public/img/card-d-hogtie-timer.jpg
+PROMPT:
+A woman in a full hogtie with white rope (wrists and ankles connected behind her) lying on cushions on the sofa, a big 20-second rescue timer glowing on the TV, friends tapping phones fast. Style: glossy cinematic party-game card art, warm pink, violet and gold neon light, cozy living room at a girls' night, playful fun mood, adult women in their late 20s, wearing pajama-party or night-out outfits, realistic proportions, no text, no letters, no logos. Aspect ratio 3:4 vertical.
+
+------------------------------------------------
+25. «Δέσιμο Κορμού & Χειροπέδες» — Αν Αποτύχει: Η παίκτρια που θα υποδείξει η TV ή η ψηφοφορία περνάει χειροπέδες και δένεται με κανονικό σχοινί στον κορμό ή στους αστραγάλους της, φορώντας τα παπούτσια ή τις σαγιονάρες της. Για να βγει από το δέσιμο νωρίτερα, πρέπει να κερδίσει θέση στην κορυφή της επόμενης δοκιμασίας αντίδρασης.
+Όνομα αρχείου: public/img/card-d-torso-cuffs.jpg
+PROMPT:
+A woman with silver handcuffs and white rope wrapped around her torso and ankles, wearing her flip-flops, sitting on a chair in the spotlight, friends voting on their phones. Style: glossy cinematic party-game card art, warm pink, violet and gold neon light, cozy living room at a girls' night, playful fun mood, adult women in their late 20s, wearing pajama-party or night-out outfits, realistic proportions, no text, no letters, no logos. Aspect ratio 3:4 vertical.
+
+------------------------------------------------
+26. «Παγίδα Υποδημάτων & Σχοινιού» — Αν Αποτύχει: Όσες έχουν ήδη χειροπέδες ή φορούν γόβες/σαγιονάρες και αποτύχουν στη δοκιμασία ταχύτητας δένουν επιπλέον τους αστραγάλους ή τους καρπούς τους με κανονικό σχοινί για όλο τον επόμενο γύρο, εκτός αν κερδίσουν Κλειδί Απελευθέρωσης ή χρησιμοποιήσουν Μυστική Ικανότητα.
+Όνομα αρχείου: public/img/card-d-shoe-rope-trap.jpg
+PROMPT:
+Women in heels and flip-flops, some already in handcuffs, receiving extra white rope on their ankles after failing a speed test on their phones, playful chaos. Style: glossy cinematic party-game card art, warm pink, violet and gold neon light, cozy living room at a girls' night, playful fun mood, adult women in their late 20s, wearing pajama-party or night-out outfits, realistic proportions, no text, no letters, no logos. Aspect ratio 3:4 vertical.
+
+------------------------------------------------
+27. «Στάση "Τ" (Σταύρωση) Ξυπόλητη» — Αν Αποτύχει / Δοκιμασία: Η παίκτρια που συγκέντρωσε τις περισσότερες ψήφους ή έδωσε τη χαμηλότερη προσφορά βγάζει τα παπούτσια/σαγιονάρες της (μένει ξυπόλητη) και δένεται σε στάση «Τ» με κανονικό σχοινί (χέρια ανοιχτά δεμένα σε σταθερά σημεία ή οριζόντια μπάρα/πλάτη και αστράγαλοι δεμένοι μαζί) για 1 γύρο. Στην επόμενη φάση παίζει αποκλειστικά με φωνητικές οδηγίες προς μια συμπαίκτρια που χειρίζεται το κινητό της.
+Όνομα αρχείου: public/img/card-d-t-pose.jpg
+PROMPT:
+A barefoot woman standing in a "T" pose with her arms stretched out to the sides, tied with white rope to a horizontal bar behind her, ankles tied together, giving voice instructions to a friend holding her phone. Her shoes are on the floor in front of her. Style: glossy cinematic party-game card art, warm pink, violet and gold neon light, cozy living room at a girls' night, playful fun mood, adult women in their late 20s, wearing pajama-party or night-out outfits, realistic proportions, no text, no letters, no logos. Aspect ratio 3:4 vertical.
+
+------------------------------------------------
+28. «Ανοιχτό Δέσιμο στο Κρεβάτι (X-Spread)» — Αν Αποτύχει / Δοκιμασία: Η παίκτρια με τις περισσότερες ποινές ή 0 πόντους δένεται ξαπλωμένη στο κρεβάτι με κανονικό σχοινί στις τέσσερις γωνίες (χέρια και πόδια ανοιχτά). Για να απελευθερωθεί, η υπόλοιπη παρέα πρέπει να ολοκληρώσει επιτυχώς τη δοκιμασία κωδικού στην TV μέσα σε 20", αλλιώς παραμένει δεμένη στο κρεβάτι μέχρι να χρησιμοποιηθεί Κλειδί Απελευθέρωσης.
+Όνομα αρχείου: public/img/card-d-x-spread.jpg
+PROMPT:
+A woman lying on her back on a bed, wrists and ankles tied with white rope toward the four corners of the bed, wearing pajamas, while her friends race to solve a code on the TV within 20 seconds. Style: glossy cinematic party-game card art, warm pink, violet and gold neon light, cozy living room at a girls' night, playful fun mood, adult women in their late 20s, wearing pajama-party or night-out outfits, realistic proportions, no text, no letters, no logos. Aspect ratio 3:4 vertical.
+
+------------------------------------------------
+29. «Δέσιμο Ψηλά & Στάση στις Μύτες των Ποδιών» — Αν Αποτύχει / Δοκιμασία: Η παίκτρια βγάζει τα παπούτσια της, δένει τους καρπούς της ενωμένους ψηλά (πάνω από το κεφάλι σε σταθερό σημείο) με κανονικό σχοινί και τους αστραγάλους της δεμένους μαζί, έτσι ώστε να ακουμπούν κάτω μόνο τα δάχτυλα των ποδιών. Πρέπει να κρατήσει τη στάση όσο διαρκεί η αντίστροφη μέτρηση της Φάσης 4 (20"), ενώ μια συμπαίκτρια πατάει τις επιλογές στο κινητό της.
+Όνομα αρχείου: public/img/card-d-tiptoe.jpg
+PROMPT:
+A barefoot woman with her wrists tied together above her head to a sturdy hook with white rope, ankles tied together, standing on her tiptoes, a friend pressing the buttons on her phone for her, 20-second countdown on the TV. Style: glossy cinematic party-game card art, warm pink, violet and gold neon light, cozy living room at a girls' night, playful fun mood, adult women in their late 20s, wearing pajama-party or night-out outfits, realistic proportions, no text, no letters, no logos. Aspect ratio 3:4 vertical.
+
+------------------------------------------------
+30. «Δέσιμο Γονατιστή με Χέρια Πίσω & Σαγιονάρες Δίπλα» — Αν Αποτύχει / Δοκιμασία: Η παίκτρια αφήνει τα παπούτσια/σαγιονάρες της μπροστά της, γονατίζει πάνω σε μαξιλάρι και δένεται με κανονικό σχοινί στους καρπούς πίσω από την πλάτη και στους αστραγάλους/γάμπες, ώστε να μη μπορεί να σηκωθεί όρθια μέχρι να κερδίσει Κλειδί Απελευθέρωσης στην επόμενη δοκιμασία ταχύτητας.
+Όνομα αρχείου: public/img/card-d-kneel.jpg
+PROMPT:
+A woman kneeling on a cushion with her wrists tied behind her back and her ankles tied with white rope, her flip-flops placed on the floor in front of her, unable to stand up, friends playing a speed game on their phones. Style: glossy cinematic party-game card art, warm pink, violet and gold neon light, cozy living room at a girls' night, playful fun mood, adult women in their late 20s, wearing pajama-party or night-out outfits, realistic proportions, no text, no letters, no logos. Aspect ratio 3:4 vertical.
+
+------------------------------------------------
+31. «Δέσιμο Αγκώνων Πίσω & Ξυπόλητη Πασαρέλα» — Αν Αποτύχει / Δοκιμασία: Η παίκτρια βγάζει τα παπούτσια της και δένεται με κανονικό σχοινί στους καρπούς και τους αγκώνες πίσω από την πλάτη. Στην επόμενη δοκιμασία της TV πρέπει να διασχίσει το δωμάτιο ξυπόλητη και να πατήσει το κουμπί επιβεβαίωσης στο κινητό της χρησιμοποιώντας μόνο τη μύτη ή το πηγούνι της.
+Όνομα αρχείου: public/img/card-d-elbows.jpg
+PROMPT:
+A barefoot woman with her wrists and elbows tied behind her back with white rope, crossing the living room and pressing a phone button with her nose, friends laughing and cheering. Style: glossy cinematic party-game card art, warm pink, violet and gold neon light, cozy living room at a girls' night, playful fun mood, adult women in their late 20s, wearing pajama-party or night-out outfits, realistic proportions, no text, no letters, no logos. Aspect ratio 3:4 vertical.
+
+------------------------------------------------
+32. «Δέσιμο Καρέκλας με Ανοιχτά Πόδια & Χέρια Πίσω» — Αν Αποτύχει / Δοκιμασία: Η παίκτρια κάθεται στην καρέκλα (ξυπόλητη ή με σαγιονάρες), δένει τους καρπούς της πίσω από την πλάτη της καρέκλας με κανονικό σχοινί και κάθε αστράγαλο δεμένο ξεχωριστά στα μπροστινά πόδια της καρέκλας. Παραμένει σε αυτή τη θέση για 1 γύρο και παίζει μόνο μέσω φωνητικών εντολών.
+Όνομα αρχείου: public/img/card-d-chair.jpg
+PROMPT:
+A woman seated on a dining chair, barefoot, wrists tied behind the chair back with white rope, each ankle tied separately to the front chair legs, giving voice commands to friends. Style: glossy cinematic party-game card art, warm pink, violet and gold neon light, cozy living room at a girls' night, playful fun mood, adult women in their late 20s, wearing pajama-party or night-out outfits, realistic proportions, no text, no letters, no logos. Aspect ratio 3:4 vertical.
+
+------------------------------------------------
+33. «Αντίστροφο Hogtie (Πρόσωπο Πάνω ή Πλάγια) στο Κρεβάτι» — Αν Αποτύχει / Δοκιμασία: Στον 4ο ή 5ο γύρο, η παίκτρια με τις περισσότερες ποινές μπαίνει στο κρεβάτι ξυπόλητη και δένεται με κανονικό σχοινί συνδέοντας καρπούς και αστραγάλους πίσω (ή λυγισμένα γόνατα δεμένα στους μηρούς και χέρια πίσω). Αν οι υπόλοιπες δεν πετύχουν το 100% στη δοκιμασία ταχύτητας, το δέσιμο μένει ενεργό μέχρι τη λήξη του γύρου.
+Όνομα αρχείου: public/img/card-d-reverse-hogtie.jpg
+PROMPT:
+A barefoot woman lying on a bed on her side in a reverse hogtie: wrists and ankles connected behind her with white rope, the group racing on their phones for a 100% score to free her, late-night final-round lighting. Style: glossy cinematic party-game card art, warm pink, violet and gold neon light, cozy living room at a girls' night, playful fun mood, adult women in their late 20s, wearing pajama-party or night-out outfits, realistic proportions, no text, no letters, no logos. Aspect ratio 3:4 vertical.
+

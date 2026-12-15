@@ -1,6 +1,7 @@
 <!doctype html>
 <html lang="el"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Lockdown & Heels · TV</title><link rel="stylesheet" href="/style.css"></head>
+<title>Lockdown & Heels · TV</title><link rel="stylesheet" href="/style.css"><link rel="icon" href="/media/icon"><link rel="apple-touch-icon" href="/media/icon">
+</head>
 <body class="tv">
 <div id="app"><div class="center"><div><h1 class="logo">LOCKDOWN <span>&amp;</span> HEELS</h1><p class="muted">Σύνδεση οθόνης…</p></div></div></div>
 <div id="flash" class="flash hidden"></div>
@@ -32,13 +33,11 @@ let ALBUM = [], slideI = 0, goShown = false, splash = null, splashUntil = 0, rev
 // Οθόνες εισαγωγής: γύρος, μοίρασμα ρόλων, κάθε φάση
 function splashFor(s) {
   const R = s.react || {};
-  if (s.phase === 'offer') return s.round === 1
-    ? { sub: '🎭 Οι ρόλοι μοιράστηκαν! Δείτε κρυφά το κινητό σας', title: 'ΓΥΡΟΣ 1', line: `💖 Squad εναντίον 😈 Bad Girls · ${s.settings.rounds} γύροι` }
-    : s.round >= s.settings.rounds ? { sub: `Γύρος ${s.round}`, title: '🏁 ΤΕΛΙΚΟΣ ΓΥΡΟΣ', line: '🃏 Νέα κάρτα!' }
-    : { sub: `από ${s.settings.rounds}`, title: `ΓΥΡΟΣ ${s.round}`, line: '🃏 Νέα κάρτα!' };
-  if (s.phase === 'sabotage') return { sub: 'Φάση 2', title: '🕶️ ΣΑΜΠΟΤΑΖ', line: 'Κρυφές κινήσεις στο κινητό. Κρατήστε τις οθόνες κρυφές!' };
-  if (s.phase === 'reaction') return { sub: 'Φάση 3', title: '⚡ ΑΝΤΙΔΡΑΣΗ', line: R.mode === 'tap' ? 'Πατήστε μόλις η οθόνη γίνει πράσινη!' : R.mode === 'quiz' ? 'Απαντήστε σωστά και γρήγορα!' : 'Πατήστε τον κωδικό της TV!' };
-  if (s.phase === 'vote') return { sub: 'Φάση 4', title: '🚨 ΨΗΦΟΦΟΡΙΑ', line: 'Ποια είναι Bad Girl;' };
+  const d = s.settings.dur || {};
+  if (s.phase === 'offer') return { sub: `Γύρος ${s.round} / ${s.settings.rounds} · Φάση 2`, title: `ΓΥΡΟΣ ${s.round}`, line: TVTXT.offer[0], img: 'phase-2' };
+  if (s.phase === 'sabotage') return { sub: `Φάση 3 (${d.sabotage}")`, title: 'Κρυφό Σαμποτάζ & Επιθέσεις', line: TVTXT.sabotage[0], img: 'phase-3' };
+  if (s.phase === 'reaction') return { sub: `Φάση 4 (${d.reaction}")`, title: 'Γρήγορη Δοκιμασία Αντίδρασης & Ισορροπίας', line: TVTXT.reaction[0](d.reaction), img: 'phase-4' };
+  if (s.phase === 'vote') return { sub: `Φάση 5 (${d.vote}")`, title: 'Ψηφοφορία «Συναγερμός Hogtie»', line: TVTXT.vote[0], img: 'phase-5' };
   return null;
 }
 // μέτρημα αθροίσματος προς τα πάνω
@@ -50,6 +49,7 @@ setInterval(() => {
 // γρήγορο πάτημα: η TV γίνεται πράσινη την ώρα που λέει ο server
 setInterval(() => { if (S && S.phase === 'reaction' && goNow(S) !== goShown) { render(); SFX.play('ping'); } }, 50);
 socket.on('cardImgs', m => { for (const k in CARD_IMGS) delete CARD_IMGS[k]; Object.assign(CARD_IMGS, m); if (S) render(); });
+socket.on('media', m => { MEDIA = m; if (typeof S !== 'undefined' && S) { if (typeof resetKeys === 'function') resetKeys(); render(true); } });
 socket.on('album', a => { ALBUM = a || []; if (S) render(); });
 setInterval(() => { if (S && S.showAlbum && ALBUM.length) { slideI = (slideI + 1) % ALBUM.length; render(); } }, 5000);
 socket.on('tv', st => { S = st; syncClock(st); render(); });
@@ -65,7 +65,7 @@ const pname = pid => { const p = S.players.find(x => x.pid === pid); return p ? 
 function chip(p) {
   return `<div class="chip lv${p.level}${p.connected ? '' : ' off'}">${avatarHTML(p, 44)}<div>
     <b>${esc(p.name)}</b>${p.virtual ? ' 🎭' : ''}${p.revealed ? ' 😈' : ''}
-    <small>${LV_ICON[p.level]} ${esc(S.LEVELS[p.level])}${p.level === 1 ? ' · ' + esc(p.cuffMode) : ''}</small>
+    <small>${LV_ICON[p.level]} ${esc(stLabel(S, p))}${p.level === 1 ? ' · ' + esc(p.cuffMode) : ''}</small>
     <small>${FW_ICON[p.footwear]} ${esc(S.FOOTWEAR[p.footwear])}${p.blind ? ' · 🙈' : ''}${p.keys ? ' · 🗝️×' + p.keys : ''}</small>
     ${p.note ? `<small class="note">${esc(p.note)}</small>` : ''}</div></div>`;
 }
@@ -73,7 +73,7 @@ const board = () => `<div class="board">${S.players.filter(p => p.inMatch).map(c
 
 function render() {
   const s = S; let body = '';
-  const head = `<header class="top"><div class="logo sm">LOCKDOWN <span>&amp;</span> HEELS</div>
+  const head = `<header class="top">${MEDIA.logo ? `<img class="logo-img sm" src="${mediaUrl('logo')}" alt="">` : '<div class="logo sm">LOCKDOWN <span>&amp;</span> HEELS</div>'}
     <div class="ph">${s.round ? `Γύρος ${s.round}/${s.settings.rounds} · ` : ''}${PHASE_NAME[s.phase]}</div>${soundBtn()}<div id="timer" class="timer"></div></header>`;
   const key = s.phase + '|' + s.round, entered = key !== prevKey;
   goShown = goNow(s);
@@ -93,63 +93,61 @@ function render() {
   switch (s.phase) {
     case 'lobby':
       body = `<div class="lobby"><div class="qrbox"><img src="${s.qr}" alt="QR"><div class="code">${esc(s.code)}</div><small>${esc(s.joinUrl)}</small></div>
-      <div><h2>Σκανάρετε το QR & μπείτε!</h2>
-      <p>👠 Dress code: βάλτε μπροστά σας τα παπούτσια/σαγιονάρες σας. Χειροπέδες, σχοινιά & μάσκες στο κέντρο.</p>
-      <div class="lobby-how"><b>Πώς παίζεται:</b> ${s.settings.rounds} γύροι · κρυφοί ρόλοι 💖 Squad vs 😈 Bad Girls · κάθε γύρος: 🃏 προσφορά → 🕶️ σαμποτάζ → ⚡ αντίδραση → 🚨 ψηφοφορία. Ο Host δείχνει τις πλήρεις οδηγίες στην οθόνη.</div>
+      <div>${mediaImg('logo', 'lobby-logo')}<h2>${TVTXT.lobby[0]}</h2>
+      <p>${TVTXT.lobby[1]}</p>${mediaImg('props', 'lobby-props')}
       ${seriesHTML(s)}
       <div class="board">${s.players.map(p => `<div class="chip${p.connected ? '' : ' off'}">${avatarHTML(p, 44)}<div><b>${esc(p.name)}</b>${p.virtual ? ' 🎭' : ''}<small>${p.connected ? '🟢 Έτοιμη στο Δίκτυο' : '⚪ Εκτός'}</small></div></div>`).join('') || '<p class="muted">Περιμένουμε τις πρώτες παίκτριες…</p>'}</div></div></div>`;
       break;
     case 'offer':
-      body = `${cardHTML(s.card, 'lg')}<div class="card big"><div class="target">Απαιτούνται <b>${s.card.target}</b> πόντοι σε ${s.settings.dur.offer}"</div>
-        <p class="muted">Σύρετε κρυφά στο κινητό πόσους πόντους δίνετε (0–${s.card.max}).</p>
+      body = `${cardHTML(s.card, 'lg')}<div class="card big"><div class="ctitle">${TVTXT.offer[0]}</div><div class="target">Απαιτούνται <b>${s.card.target}</b> Πόντοι σε ${s.settings.dur.offer}"</div>
+        <p class="muted">${TVTXT.offer[1](s.card.max)}</p>
         <div class="progress"><div style="width:${pct(s.done, s.total)}%"></div></div><p>${s.done}/${s.total} παίκτριες κλείδωσαν επιλογή</p>${waitHTML(s)}</div>${board()}`;
       break;
     case 'offer_r': { const r = s.reveal;
       if (suspense) { body = `<div class="card big"><div class="ctitle">Μετράμε τις προσφορές…</div><div class="sum"><span data-count="${r.sum}">0</span> / ${r.target}</div>
         <div class="progress"><div data-countbar="${Math.min(100, pct(r.sum, r.target))}" style="width:0%"></div></div></div>${board()}`; break; }
       body = `<div class="card big ${r.success ? 'ok' : 'bad'}"><div class="sum">${r.sum} / ${r.target}</div>
-        <div class="verdict">${r.success ? '✅ ΕΠΙΤΥΧΙΑ' : '🚨 ΠΑΡΑΒΙΑΣΗ'}</div>
-        ${r.success ? '<p>Όλες μένουν ελεύθερες αυτή τη φορά!</p>' : `<p class="order">${esc(r.text)}</p><div class="faces">${r.victims.map(id => { const p = s.players.find(x => x.pid === id); return p ? `<div>${avatarHTML(p, 130)}${esc(p.name)}</div>` : ''; }).join('')}</div><p class="muted">Εφαρμόστε την ποινή!</p>`}
+        <div class="verdict">${r.success ? '✅ ' + TVTXT.ok : '🚨 ' + TVTXT.fail}</div>
+        ${r.success ? '' : `<p class="order"><b>${esc(r.kind || 'Αν Αποτύχει')}:</b> ${esc(r.text)}</p><div class="faces">${r.victims.map(id => { const p = s.players.find(x => x.pid === id); return p ? `<div>${avatarHTML(p, 130)}${esc(p.name)}<small>${esc(stLabel(s, p))}</small>${mediaImg(stKey(p), 'st')}</div>` : ''; }).join('')}</div>`}
         </div>${board()}`; break; }
     case 'sabotage':
-      body = `<div class="card big"><div class="ctitle">🕶️ Κρυφό Σαμποτάζ</div><p>😈 Bad Girls: <b>ΧΕΙΡΟΠΕΔΕΣ</b> · 💖 Squad: <b>ΠΡΟΣΤΑΣΙΑ</b> · Όλες: <b>ΑΝΤΑΛΛΑΓΗ</b> & <b>ΣΚΑΝΑΡΙΣΜΑ</b></p><p class="muted">Κρατήστε τις οθόνες σας κρυφές!</p>
+      body = `<div class="card big"><div class="ctitle">${TVTXT.sabotage[0]}</div><p>${TVTXT.sabotage[1]}</p>
         <div class="progress"><div style="width:${pct(s.done, s.total)}%"></div></div><p>${s.done}/${s.total} έκαναν την κίνησή τους</p>${waitHTML(s)}</div>${board()}`;
       break;
     case 'sabotage_r':
-      body = `<div class="card"><div class="ctitle">📣 Δημόσια Εφέ</div><ul class="events">${s.events.map(e => `<li>${esc(e)}</li>`).join('')}</ul><p class="muted">Εκτελέστε τις αλλαγές στο δωμάτιο!</p></div>${board()}`;
+      body = `<div class="card"><div class="ctitle">${TVTXT.sabotage_r}</div><ul class="events">${s.events.map(e => `<li>${esc(e)}</li>`).join('')}</ul></div>${board()}`;
       break;
     case 'reaction': { const R = s.react || { mode: 'colors' }; let game;
       if (R.mode === 'tap') game = goNow(s) ? `<div class="tapgo go">ΠΑΤΗΣΤΕ ΤΩΡΑ!</div>` : `<div class="tapgo">ΠΕΡΙΜΕΝΕΤΕ…<small>Όποια πατήσει πριν γίνει πράσινο, χάνει</small></div>`;
       else if (R.mode === 'quiz' && R.quiz) game = `<div class="ctitle">❓ ${esc(R.quiz.q)}</div><div class="answers">${R.quiz.a.map((a, i) => `<div style="background:${ANS_HEX[i]}"><b>${ANS_L[i]}</b>${esc(a)}</div>`).join('')}</div>`;
       else game = `<div class="ctitle">⚡ Πατήστε αυτόν τον κωδικό στο κινητό!</div><div class="seq">${(s.seq || []).map(c => `<span style="background:${COLOR_HEX[c]}"></span>`).join('')}</div>`;
-      body = `<div class="card big">${game}
+      body = `<div class="card big"><div class="ctitle">${TVTXT.reaction[0](s.settings.dur.reaction)}</div><p>${TVTXT.reaction[1]}</p>${game}
         <p class="rule">${esc(s.rule || '')}</p>${s.rescue ? `<p class="rescue">🛟 Αν οι μισές βρουν τον κωδικό, η ${esc(s.rescue)} λύνεται!</p>` : ''}
         <p>${s.done}/${s.total} απάντησαν</p>${waitHTML(s)}</div>`;
       break; }
     case 'reaction_r': { const r = s.reveal;
-      body = `<div class="card big"><div class="ctitle">🗝️ Κλειδιά Απελευθέρωσης</div>${r.answer ? `<p>✅ Σωστή απάντηση: <b>${esc(r.answer)}</b></p>` : ''}
+      body = `<div class="card big">${mediaImg('key', 'st')}<div class="ctitle">${TVTXT.reaction_r}</div>${r.answer ? `<p>✅ Σωστή απάντηση: <b>${esc(r.answer)}</b></p>` : ''}
         ${r.winners.length ? r.winners.map((w, i) => `<div class="winner">${i + 1}. ${avatarHTML(s.players.find(p => p.pid === w.pid) || w, 70)} ${esc(w.name)} <small class="muted">${(w.ms / 1000).toFixed(2)}s</small></div>`).join('') : '<p>Καμία σωστή απάντηση!</p>'}
         ${r.extra.map(e => `<p>${esc(e)}</p>`).join('')}</div>${board()}`; break; }
     case 'vote':
-      body = `<div class="card big"><div class="ctitle">🚨 Συναγερμός Hogtie</div><p>Ψηφίστε ποια πιστεύετε ότι είναι Bad Girl. Η πιο ψηφισμένη δένεται ένα επίπεδο. Αν είναι Bad Girl, αποκαλύπτεται και όσες τη βρήκαν παίρνουν Κλειδί!</p>
+      body = `<div class="card big"><div class="ctitle">${TVTXT.vote[0]}</div><p>${TVTXT.vote[1]}</p>
         <div class="progress"><div style="width:${pct(s.done, s.total)}%"></div></div><p>${s.done}/${s.total} ψήφισαν</p>${waitHTML(s)}</div>${board()}`;
       break;
     case 'vote_r': { const r = s.reveal; const v = r.victim && s.players.find(p => p.pid === r.victim);
       if (suspense) { body = `<div class="card big"><div class="drumroll">🥁</div><div class="verdict">Και η πιο ψηφισμένη είναι…</div></div>`; break; }
-      body = `<div class="card big ${v ? 'bad' : ''}">${v ? `<div class="faces"><div>${avatarHTML(v, 170)}</div></div><div class="ctitle">🚨 ${esc(v.name)}</div><div class="verdict">→ ${LV_ICON[v.level]} ${esc(s.LEVELS[v.level])}</div>
+      body = `<div class="card big ${v ? 'bad' : ''}">${v ? `<div class="faces"><div>${avatarHTML(v, 170)}</div></div><div class="ctitle">${TVTXT.vote_r}</div><div class="ctitle">🚨 ${esc(v.name)}</div><div class="verdict">→ ${LV_ICON[v.level]} ${esc(stLabel(s, v))}</div>${mediaImg(stKey(v), 'st')}
         <div class="verdict">${r.role === 'bad' ? '😈 ΗΤΑΝ BAD GIRL!' : '💖 Ήταν αθώα…'}</div>
         ${r.keyed && r.keyed.length ? `<p>🗝️ Κλειδί για σωστή ψήφο: ${r.keyed.map(esc).join(', ')}</p>` : ''}
         ${r.allFound ? '<p><b>🕵️ Βρέθηκαν ΟΛΕΣ οι Bad Girls!</b></p>' : ''}
-        ${v.level === 3 ? '<p>Ελεγχόμενο Hogtie για 1 γύρο, σε άνετη στάση, με γρήγορο κόμπο ασφαλείας.</p>' : ''}` : '<div class="ctitle">Καμία ψήφος, όλες γλίτωσαν!</div>'}
+` : '<div class="ctitle">Καμία ψήφος, όλες γλίτωσαν!</div>'}
         <div class="tally">${r.tally.map(t => `<div>${avatarHTML(s.players.find(p => p.pid === t.pid) || t, 34)}<span>${esc(t.name)}</span><b>${t.votes}</b></div>`).join('')}</div></div>${board()}`; break; }
     case 'end': { const w = s.winner;
-      body = `<div class="card big ${w.team === 'bad' ? 'bad' : 'ok'}"><div class="verdict">${w.team === 'bad' ? '😈 ΝΙΚΗΣΑΝ ΟΙ BAD GIRLS' : '💖 ΝΙΚΗΣΕ ΤΟ SQUAD'}</div>
+      body = `<div class="card big ${w.team === 'bad' ? 'bad' : 'ok'}">${mediaImg(w.team === 'bad' ? 'win-bad' : 'win-squad', 'win') || mediaImg('end', 'win')}<div class="ctitle">${TVTXT.end[0]}</div><p>${TVTXT.end[1]}</p><div class="verdict">${w.team === 'bad' ? '😈 ΝΙΚΗΣΑΝ ΟΙ BAD GIRLS' : '💖 ΝΙΚΗΣΕ ΤΟ SQUAD'}</div>
         <p>${esc(w.reason)}</p>${awardsHTML(w)}
-        ${tableHTML(w)}${seriesHTML(s)}
-        <p class="safety">🔓 Λύστε όλα τα δεσίματα τώρα!</p></div>`; break; }
+        ${tableHTML(w)}${seriesHTML(s)}</div>`; break; }
   }
   $('#app').innerHTML = head + `<main class="${entered || (revealAt && Date.now() - revealAt < 400 && Date.now() >= revealAt) ? 'enter' : ''}">${body}</main>`
-    + (splash && Date.now() < splashUntil ? `<div class="splash"><small>${splash.sub}</small><b>${splash.title}</b><p>${splash.line}</p></div>` : '')
+    + (splash && Date.now() < splashUntil ? `<div class="splash${MEDIA[splash.img] ? ' has-img' : ''}" ${MEDIA[splash.img] ? `style="background-image:linear-gradient(rgba(18,5,26,.55),rgba(18,5,26,.75)),url(${mediaUrl(splash.img)})"` : ''}><small>${esc(splash.sub)}</small><b>${esc(splash.title)}</b><p>${esc(splash.line)}</p></div>` : '')
     + (s.showRules ? `<div class="rules-ov"><h1 class="logo">ΠΩΣ ΠΑΙΖΕΤΑΙ</h1>${rulesHTML(S && S.settings ? S.settings.rounds : 5)}</div>` : '')
     + (s.showAlbum && ALBUM.length ? (() => { const a = ALBUM[slideI % ALBUM.length]; return `<div class="slideshow"><img src="${a.img}" alt=""><p>📸 ${esc(a.by)} · ${slideI % ALBUM.length + 1}/${ALBUM.length}</p></div>`; })() : '');
   tickTimer(S);
