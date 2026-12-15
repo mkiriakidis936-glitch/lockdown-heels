@@ -3,11 +3,11 @@
 <title>Lockdown & Heels · TV</title><link rel="stylesheet" href="/style.css"></head>
 <body class="tv">
 <div id="app"><div class="center"><div><h1 class="logo">LOCKDOWN <span>&amp;</span> HEELS</h1><p class="muted">Σύνδεση οθόνης…</p></div></div></div>
-<div id="flash" class="flash hidden"></div><div id="alert" class="alert hidden"></div>
+<div id="flash" class="flash hidden"></div>
 <script src="/socket.io/socket.io.js"></script><script src="/common.js"></script>
 <script>
 const code = (new URLSearchParams(location.search).get('room') || '').toUpperCase();
-const socket = io(); let S = null, lastFlash = 0, prevKey = '', lastTickS = -1, alarmT = null;
+const socket = io(); let S = null, lastFlash = 0, prevKey = '', lastTickS = -1;
 const SOUND_FOR = { offer: 'phase', sabotage: 'phase', reaction: 'phase', vote: 'phase', sabotage_r: 'ping', end: 'win' };
 function phaseSound(s) {
   const r = s.reveal;
@@ -47,10 +47,9 @@ function chip(p) {
     <b>${esc(p.name)}</b>${p.virtual ? ' 🎭' : ''}${p.revealed ? ' 😈' : ''}
     <small>${LV_ICON[p.level]} ${esc(S.LEVELS[p.level])}${p.level === 1 ? ' · ' + esc(p.cuffMode) : ''}</small>
     <small>${FW_ICON[p.footwear]} ${esc(S.FOOTWEAR[p.footwear])}${p.blind ? ' · 🙈' : ''}${p.keys ? ' · 🗝️×' + p.keys : ''}</small>
-    ${p.note ? `<small class="note">${esc(p.note)}</small>` : ''}
-    ${p.hogUntil ? `<small class="note">⏱️ λύνεται σε <span data-until="${p.hogUntil}"></span></small>` : ''}</div></div>`;
+    ${p.note ? `<small class="note">${esc(p.note)}</small>` : ''}</div></div>`;
 }
-const board = () => `${S.seated ? `<p class="safety">${esc(S.seated)}</p>` : ''}<div class="board">${S.players.filter(p => p.inMatch).map(chip).join('')}</div>`;
+const board = () => `<div class="board">${S.players.filter(p => p.inMatch).map(chip).join('')}</div>`;
 
 function render() {
   const s = S; let body = '';
@@ -65,7 +64,7 @@ function render() {
       <div><h2>Σκανάρετε το QR & μπείτε!</h2>
       <p>👠 Dress code: βάλτε μπροστά σας τα παπούτσια/σαγιονάρες σας. Χειροπέδες, σχοινιά & μάσκες στο κέντρο.</p>
       <div class="lobby-how"><b>Πώς παίζεται:</b> ${s.settings.rounds} γύροι · κρυφοί ρόλοι 💖 Squad vs 😈 Bad Girls · κάθε γύρος: 🃏 προσφορά → 🕶️ σαμποτάζ → ⚡ αντίδραση → 🚨 ψηφοφορία. Ο Host δείχνει τις πλήρεις οδηγίες στην οθόνη.</div>
-      ${seriesHTML(s)}<p class="muted small">🛑 Κάθε κινητό έχει κουμπί STOP · 🚧 Κάθε παίκτρια ορίζει τα όριά της · Χειροπέδες με γρήγορη απασφάλιση, κλειδιά στο τραπέζι · Ψαλίδι ασφαλείας δίπλα · 🪑 Όποια είναι δεμένη στα πόδια μένει καθιστή · Hogtie μόνο σε καναπέ/στρώμα, χαλαρό, με όριο χρόνου, ποτέ τίποτα γύρω από τον λαιμό, ποτέ μόνη της.</p>
+      ${seriesHTML(s)}
       <div class="board">${s.players.map(p => `<div class="chip${p.connected ? '' : ' off'}">${avatarHTML(p, 44)}<div><b>${esc(p.name)}</b>${p.virtual ? ' 🎭' : ''}<small>${p.connected ? '🟢 Έτοιμη στο Δίκτυο' : '⚪ Εκτός'}</small></div></div>`).join('') || '<p class="muted">Περιμένουμε τις πρώτες παίκτριες…</p>'}</div></div></div>`;
       break;
     case 'offer':
@@ -116,11 +115,6 @@ function render() {
     + (s.showRules ? `<div class="rules-ov"><h1 class="logo">ΠΩΣ ΠΑΙΖΕΤΑΙ</h1>${rulesHTML(S && S.settings ? S.settings.rounds : 5)}</div>` : '')
     + (s.showAlbum && ALBUM.length ? (() => { const a = ALBUM[slideI % ALBUM.length]; return `<div class="slideshow"><img src="${a.img}" alt=""><p>📸 ${esc(a.by)} · ${slideI % ALBUM.length + 1}/${ALBUM.length}</p></div>`; })() : '');
   tickTimer(S);
-  const al = $('#alert');
-  if (s.alert && !alarmT) { SFX.play('alarm'); alarmT = setInterval(() => SFX.play('alarm'), 4000); }
-  if (!s.alert && alarmT) { clearInterval(alarmT); alarmT = null; }
-  if (s.alert) { al.innerHTML = `🛑 ΠΑΥΣΗ ΑΣΦΑΛΕΙΑΣ<small>Η ${esc(s.alert.name)} ${esc(s.alert.reason || 'πάτησε STOP')}. Πηγαίνετε σε αυτήν αμέσως.</small>`; al.classList.remove('hidden'); }
-  else al.classList.add('hidden');
   if (freshEvt(s.flash, lastFlash)) { showFlash(s.flash.text); SFX.play('ping'); }
   if (s.flash) lastFlash = s.flash.at;
 }

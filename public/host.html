@@ -4,7 +4,7 @@
 <body class="host"><div id="app"></div><div id="flash" class="flash hidden"></div>
 <script src="/socket.io/socket.io.js"></script><script src="/common.js"></script>
 <script>
-const socket = io(); let S = null, showPriv = false, lastFlash = 0, alarmT = null, tab = 'game', edit = null, ALBUM = [];
+const socket = io(); let S = null, showPriv = false, lastFlash = 0, tab = 'game', edit = null, ALBUM = [];
 const K = {};
 const resetKeys = () => { for (const k in K) delete K[k]; };
 function sec(id, key, fn) { const el = document.getElementById(id); if (!el) return; const k = JSON.stringify(key); if (K[id] === k) return; K[id] = k; el.innerHTML = fn(); }
@@ -87,9 +87,9 @@ function linksHTML() {
 function rosterHTML() {
   const pts = Object.fromEntries(S.priv.map(x => [x.pid, x.points]));
   return S.players.map(p => `<div class="rc lv${p.level}">
-    <div class="rh">${avatarHTML(p, 44)}<b>${esc(p.name)}${p.virtual ? ' 🎭' : ''}</b><small title="Όριο παίκτριας">🚧≤${LV_ICON[p.limit]}${p.noBack ? ' ✋πίσω' : ''}</small>${p.hogUntil ? `<small class="warn">⏱️<span data-until="${p.hogUntil}"></span></small>` : ''}${p.checkPending ? '<small class="warn">🙋 έλεγχος…</small>' : ''}${p.inMatch ? `<small>⚡${pts[p.pid]}</small>` : '<em class="muted">θεατής</em>'}<span class="dot ${p.connected ? 'on' : ''}"></span></div>
-    <label>Δέσιμο<select data-pid="${p.pid}" data-pf="level">${S.LEVELS.map((l, i) => `<option value="${i}" ${i === p.level ? 'selected' : ''} ${(i === 3 && !S.settings.hogtie) || i > p.limit ? 'disabled' : ''}>${LV_ICON[i]} ${l}</option>`).join('')}</select></label>
-    <label>Χειροπέδες<select data-pid="${p.pid}" data-pf="cuffMode">${S.CUFF_MODES.map(c => `<option ${c === p.cuffMode ? 'selected' : ''} ${c === 'Πίσω' && p.noBack ? 'disabled' : ''}>${c}</option>`).join('')}</select></label>
+    <div class="rh">${avatarHTML(p, 44)}<b>${esc(p.name)}${p.virtual ? ' 🎭' : ''}</b>${p.inMatch ? `<small>⚡${pts[p.pid]}</small>` : '<em class="muted">θεατής</em>'}<span class="dot ${p.connected ? 'on' : ''}"></span></div>
+    <label>Δέσιμο<select data-pid="${p.pid}" data-pf="level">${S.LEVELS.map((l, i) => `<option value="${i}" ${i === p.level ? 'selected' : ''} ${i === 3 && !S.settings.hogtie ? 'disabled' : ''}>${LV_ICON[i]} ${l}</option>`).join('')}</select></label>
+    <label>Χειροπέδες<select data-pid="${p.pid}" data-pf="cuffMode">${S.CUFF_MODES.map(c => `<option ${c === p.cuffMode ? 'selected' : ''}>${c}</option>`).join('')}</select></label>
     <label>Υποδήματα<select data-pid="${p.pid}" data-pf="fw">${S.FOOTWEAR.map((f, i) => `<option value="${i}" ${i === p.footwear ? 'selected' : ''}>${FW_ICON[i]} ${f}</option>`).join('')}</select></label>
     <div class="row"><button data-h="player" data-pid="${p.pid}" data-k="blind" data-v="${p.blind ? 0 : 1}">${p.blind ? '🙈 Μάσκα ON' : '👁 Μάσκα OFF'}</button>
       <button data-h="player" data-pid="${p.pid}" data-k="keys" data-v="-1">🗝️−</button><span>🗝️${p.keys}</span><button data-h="player" data-pid="${p.pid}" data-k="keys" data-v="1">🗝️+</button>
@@ -173,8 +173,7 @@ function settingsHTML() {
   <div class="card"><b>⏱️ Χρόνος φάσεων</b><div class="set" style="margin-top:.6rem">
     ${INPUT_PHASES.map(ph => `<label>${DN[ph]}<select data-hs="dur" data-ph="${ph}">${[10, 15, 20, 30, 45, 60, 90].map(v => `<option value="${v}" ${st.dur[ph] === v ? 'selected' : ''}>${v}"</option>`).join('')}</select></label>`).join('')}</div></div>
   <div class="card"><b>⛓️ Hogtie</b><div class="set" style="margin-top:.6rem">
-    <label class="chk"><input type="checkbox" data-hs="hogtie" ${st.hogtie ? 'checked' : ''}> Επιτρέπεται Hogtie (Επίπεδο 3)</label>
-    <label>Μέγιστος χρόνος ${sel('hogMax', [3, 5, 10], st.hogMax, v => v + ' λεπτά')}</label></div></div>
+    <label class="chk"><input type="checkbox" data-hs="hogtie" ${st.hogtie ? 'checked' : ''}> Επιτρέπεται Hogtie (Επίπεδο 3)</label></div></div>
   <div class="card"><b>🔁 Δωμάτιο</b><div class="row" style="margin-top:.6rem">
     <button data-h="newMatch">🔁 Νέα Παρτίδα</button><button data-h="reset">♻️ Reset Room</button></div></div>`;
 }
@@ -182,10 +181,9 @@ function settingsHTML() {
 // ---------- RENDER ----------
 function render() {
   const isIn = INPUT_PHASES.includes(S.phase);
-  sec('hbar', [S.phase, S.round, S.paused, S.alert, S.code, S.showRules, S.settings.rounds], () => {
+  sec('hbar', [S.phase, S.round, S.paused, S.code, S.showRules, S.settings.rounds], () => {
     const next = S.phase === 'lobby' ? '▶ Έναρξη Παρτίδας' : S.phase === 'end' ? '🔁 Νέα Παρτίδα (Ίδια Παρέα)' : isIn ? '⏭ Λήξη Φάσης & Αποτέλεσμα' : (S.phase === 'vote_r' && (S.round >= S.settings.rounds || (S.reveal && S.reveal.allFound))) ? '🏁 Τελικό Αποτέλεσμα' : '▶ Επόμενη Φάση';
-    return `${S.alert ? `<div class="banner" style="width:100%">🛑 ΣΥΝΑΓΕΡΜΟΣ ΑΣΦΑΛΕΙΑΣ: η ${esc(S.alert.name)} ${esc(S.alert.reason || 'πάτησε STOP')}. Πηγαίνετε σε αυτήν, λύστε την, μετά πατήστε «Συνέχεια».</div>` : ''}
-    <span class="code">${esc(S.code)}</span><div class="ph">${S.round ? `Γύρος ${S.round}/${S.settings.rounds} · ` : ''}${PHASE_NAME[S.phase]}</div><div id="timer" class="timer sm"></div>
+    return `<span class="code">${esc(S.code)}</span><div class="ph">${S.round ? `Γύρος ${S.round}/${S.settings.rounds} · ` : ''}${PHASE_NAME[S.phase]}</div><div id="timer" class="timer sm"></div>
     <button class="primary" data-h="next">${next}</button><button data-h="pause">${S.paused ? '▶ Συνέχεια' : '⏸ Παύση'}</button>
     <button data-h="time" data-s="10" ${isIn ? '' : 'disabled'}>+10s</button><button data-h="time" data-s="-5" ${isIn ? '' : 'disabled'}>−5s</button>
     <button data-h="endNow" ${isIn ? '' : 'disabled'}>⏹ Λήξη</button><button data-h="repeat" ${isIn ? '' : 'disabled'}>↺ Επανάληψη</button>
@@ -207,8 +205,6 @@ function render() {
   if (tab === 'settings') sec('hset', [S.settings], settingsHTML);
   sec('hmodal', [edit && { ...edit, _k: Object.keys(CARD_IMGS).length }], editorHTML);
   tickTimer(S);
-  if (S.alert && !alarmT) { SFX.play('alarm'); alarmT = setInterval(() => SFX.play('alarm'), 4000); }
-  if (!S.alert && alarmT) { clearInterval(alarmT); alarmT = null; }
   if (freshEvt(S.flash, lastFlash)) showFlash(S.flash.text);
   if (S.flash) lastFlash = S.flash.at;
 }
@@ -247,7 +243,7 @@ document.addEventListener('change', e => {
   if (t.dataset.hs === 'card') socket.emit('host', { t: 'card', id: t.value || null });
   if (t.dataset.hs === 'hogtie') socket.emit('host', { t: 'settings', hogtie: t.checked });
   if (t.dataset.hs === 'dur') socket.emit('host', { t: 'settings', dur: { phase: t.dataset.ph, s: Number(t.value) } });
-  else if (['bad', 'hogMax', 'rounds', 'startPoints', 'income'].includes(t.dataset.hs)) socket.emit('host', { t: 'settings', [t.dataset.hs]: t.dataset.hs === 'bad' ? t.value : Number(t.value) });
+  else if (['bad', 'rounds', 'startPoints', 'income'].includes(t.dataset.hs)) socket.emit('host', { t: 'settings', [t.dataset.hs]: t.dataset.hs === 'bad' ? t.value : Number(t.value) });
   if (t.id === 'e_img' && t.files[0]) shrinkImage(t.files[0], 1200, 0.8).then(d => { Object.assign(edit, readEditor(), { newImg: d, dropImg: false }); render(); });
   if (t.id === 'hshot' && t.files[0]) { showFlash('📸 Ανέβασμα…'); shrinkImage(t.files[0], 1280, 0.75).then(d => socket.emit('host', { t: 'shot', img: d })); }
 });
