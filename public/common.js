@@ -37,11 +37,11 @@ function showFlash(text) {
   clearTimeout(flashT); flashT = setTimeout(() => f.classList.add('hidden'), 3800);
 }
 // ---------- ΠΩΣ ΠΑΙΖΕΤΑΙ ----------
-function rulesHTML() {
+function rulesHTML(rounds = 5) {
   return `<div class="rules">
   <section><h3>🎭 Οι ρόλοι</h3>
     <p>Στην αρχή το κινητό σού δίνει κρυφά ρόλο: <b>💖 Squad</b> ή <b>😈 Bad Girl</b> (1, ή 2 όταν είστε 7+). Πάτα «👁 Ρόλος» για να τον δεις, χωρίς να σε βλέπουν. Οι Bad Girls ξέρουν η μία την άλλη.</p></section>
-  <section><h3>🔁 Κάθε γύρος (5 γύροι)</h3><ol>
+  <section><h3>🔁 Κάθε γύρος (${rounds} γύροι)</h3><ol>
     <li><b>🃏 Προσφορά:</b> Η TV δείχνει κάρτα και στόχο. Δίνεις κρυφά πόντους. Αν το σύνολο δεν φτάσει τον στόχο, η ποινή της κάρτας πέφτει (συνήθως στη μικρότερη προσφορά).</li>
     <li><b>🕶️ Σαμποτάζ:</b> Μία κρυφή κίνηση. Bad Girls: 🔗 Χειροπέδες. Squad: 🛡️ Προστασία. Όλες: 👡 Ανταλλαγή υποδημάτων, 🔍 Σκανάρισμα.</li>
     <li><b>⚡ Αντίδραση:</b> Πάτα στο κινητό τον χρωματικό κωδικό της TV. Οι 2 πιο γρήγορες κερδίζουν 🗝️ Κλειδί (λύνει 1 επίπεδο).</li>
@@ -104,7 +104,44 @@ function seriesHTML(s) {
 function tableHTML(w, mePid) {
   if (!w || !w.table) return '';
   return `<table class="score"><thead><tr><th>#</th><th>Παίκτρια</th><th>Ρόλος</th><th>💰</th><th>🗝️</th><th>⛓️</th><th>🏆</th></tr></thead><tbody>
-    ${w.table.map((p, i) => `<tr class="${p.won ? 'won' : ''}${p.pid === mePid ? ' me' : ''}"><td>${i + 1}</td><td>${esc(p.avatar || '')} ${esc(p.name)} <small>${LV_SHORT[p.level] || ''}</small></td>
+    ${w.table.map((p, i) => `<tr class="${p.won ? 'won' : ''}${p.pid === mePid ? ' me' : ''}"><td>${i + 1}</td><td><span class="tname">${avatarHTML(p, 34)} ${esc(p.name)} <small>${LV_SHORT[p.level] || ''}</small></span></td>
       <td>${p.role === 'bad' ? '😈 Bad' : '💖 Squad'}</td><td>${p.points}</td><td>${p.keys}</td><td>${p.penalties}</td><td>${p.wins}</td></tr>`).join('')}
   </tbody></table><p class="muted small">💰 πόντοι · 🗝️ κλειδιά που κέρδισε · ⛓️ ποινές · 🏆 νίκες βραδιάς</p>`;
+}
+
+// Βραβεία με selfie
+function awardsHTML(w) {
+  return `<div class="awards">${(w.awards || []).map(a => `<div>${avatarHTML(a, 56)}<span>${a.title}</span><b>${esc(a.name)}</b></div>`).join('')}</div>`;
+}
+
+// ---------- ΚΑΡΤΕΣ ----------
+const CARD_IMGS = {};
+// Η κάρτα: εικόνα (αν έχει ανέβει), εντολή, τίτλος, στόχος, ποινή, ειδικός κανόνας
+function cardHTML(c, size = 'md') {
+  if (!c) return '';
+  const img = CARD_IMGS[c.id];
+  return `<article class="gcard tone-${esc(c.tone || 'pink')} ${size}${img ? ' has-img' : ''}">
+    ${img ? `<div class="gcard-img"><img src="${img}" alt=""></div>` : ''}
+    <div class="gcard-body">${c.final ? '<em class="gcard-final">🏁 ΤΕΛΙΚΟΣ ΓΥΡΟΣ</em>' : ''}
+      <div class="gcard-kicker">${esc(c.cmd)}</div><h2>${esc(c.t)}</h2>
+      <div class="gcard-stats"><span>🎯 Στόχος <b>${c.target}</b></span><span>💰 0–${c.max} / παίκτρια</span></div>
+      <p class="gcard-pen"><b>Αν αποτύχει:</b> ${esc(c.fail || '')}</p>
+      ${c.rule ? `<p class="gcard-rule">⚡ ${esc(c.rule)}</p>` : ''}</div></article>`;
+}
+
+// ---------- ΦΩΤΟΓΡΑΦΙΕΣ ----------
+// Μικραίνει μια φωτογραφία πριν σταλεί (square = τετράγωνο κόψιμο για selfie)
+function shrinkImage(file, max, quality = 0.8, square = false) {
+  return new Promise((ok, fail) => {
+    const img = new Image();
+    img.onload = () => {
+      let sx = 0, sy = 0, sw = img.width, sh = img.height;
+      if (square) { const m = Math.min(sw, sh); sx = (sw - m) / 2; sy = (sh - m) / 2; sw = sh = m; }
+      const k = Math.min(1, max / Math.max(sw, sh)); const c = document.createElement('canvas');
+      c.width = Math.round(sw * k); c.height = Math.round(sh * k);
+      c.getContext('2d').drawImage(img, sx, sy, sw, sh, 0, 0, c.width, c.height);
+      URL.revokeObjectURL(img.src); ok(c.toDataURL('image/jpeg', quality));
+    };
+    img.onerror = fail; img.src = URL.createObjectURL(file);
+  });
 }

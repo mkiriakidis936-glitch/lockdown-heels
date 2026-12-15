@@ -28,6 +28,72 @@ const ABILITIES = {
   ambush: { name: 'Αιφνίδιο Hogtie (Ambush Tie)', desc: 'Μια παίκτρια που έχει ήδη χειροπέδες περνάει απευθείας στο ανώτατο επίπεδο που επιτρέπουν τα όριά της (έως Hogtie) για 1 γύρο.' },
   keyJam: { name: 'Κλείδωμα Κλειδιών (Key Jam)', desc: 'Το επόμενο Κλειδί που θα πάει να χρησιμοποιήσει μια παίκτρια ακυρώνεται.' },
 };
+// ---------- ΚΑΡΤΕΣ ----------
+const PICKS = {
+  lowest1: ['Η παίκτρια με τη μικρότερη προσφορά', 1],
+  lowest2: ['Οι 2 με τις μικρότερες προσφορές', 2],
+  mostPen: ['Όποια έχει τις περισσότερες ποινές', 1],
+  cuffed: ['Όσες έχουν ήδη χειροπέδες', 2],
+  lastLocked: ['Όποια κλείδωσε τελευταία την προσφορά της', 1],
+  prevVoted: ['Η πιο ψηφισμένη του προηγούμενου γύρου', 1],
+  suspect: ['Η πιο ύποπτη της βραδιάς (οι περισσότερες ψήφοι συνολικά)', 1],
+  same: ['Οι 2 που έδωσαν ακριβώς το ίδιο ποσό', 2],
+  zero: ['Όποια έμεινε με 0 πόντους', 1],
+  mostPoints: ['Όποια κρατάει τους περισσότερους πόντους', 1],
+  random: ['Μια τυχαία παίκτρια', 1],
+};
+const FW_WEAR = ['κανονικά παπούτσια', 'γόβες', 'σαγιονάρες', 'μόνο μία σαγιονάρα', 'τίποτα (ξυπόλητη)'];
+const TONES = ['pink', 'violet', 'gold', 'red', 'blue', 'green'];
+// Το κείμενο της ποινής φτιάχνεται από τα δεδομένα της κάρτας → ταιριάζει ΠΑΝΤΑ με αυτό που κάνει το παιχνίδι
+function failText(c) {
+  const [who, n] = PICKS[c.pick] || PICKS.lowest1; const pl = n > 1, e = c.eff || {};
+  const v = (one, many) => (pl ? many : one);
+  let what;
+  if (e.swap) what = `${v('ανταλλάσσει', 'ανταλλάσσουν')} υποδήματα και η πρώτη περνάει χειροπέδες μπροστά`;
+  else {
+    const L = e.level || 1;
+    if (L === 1) what = `${v('περνάει', 'περνούν')} χειροπέδες ${e.cuffMode === 'Πίσω' ? 'πίσω από την πλάτη' : e.cuffMode === 'Με Συμπαίκτρια' ? 'δεμένη με μια συμπαίκτρια' : 'μπροστά'}`;
+    else if (L === 2) what = `${v('δένει', 'δένουν')} τους αστραγάλους με σχοινί`;
+    else what = `${v('μπαίνει', 'μπαίνουν')} σε Hogtie για 1 γύρο`;
+    if (e.fw != null) what += ` και ${v('φοράει', 'φορούν')} ${FW_WEAR[e.fw]}`;
+    if (e.blind) what += ` και ${v('φοράει', 'φορούν')} μάσκα ύπνου`;
+    if (e.note) what += ` (${e.note})`;
+  }
+  let t = `${who} ${what}.`;
+  if (c.pick === 'cuffed') t += ' Αν καμία δεν έχει χειροπέδες, την ποινή παίρνει η μικρότερη προσφορά.';
+  if (c.pick === 'same') t += ' Αν καμία δεν έδωσε ίδιο ποσό, οι 2 μικρότερες προσφορές.';
+  if (c.pick === 'zero') t += ' Αν καμία δεν έχει 0, όποια έχει τις περισσότερες ποινές.';
+  if (c.rescue && (e.level || 1) === 3) t += ' 🛟 Αν οι μισές βρουν τον κωδικό στην Αντίδραση, λύνεται!';
+  return t;
+}
+const str = (v, n) => (typeof v === 'string' ? v.trim().slice(0, n) : '');
+function validCardImg(s) { return typeof s === 'string' && s.length < 400000 && /^data:image\/(jpeg|png|webp);base64,[A-Za-z0-9+/=]+$/.test(s) ? s : null; }
+function sanitizeCard(c = {}) {
+  const e = c.eff || {};
+  const eff = e.swap ? { swap: true } : { level: clamp(Math.round(e.level || 1), 1, 3) };
+  if (!e.swap) {
+    if (CUFF_MODES.includes(e.cuffMode)) eff.cuffMode = e.cuffMode;
+    if (e.fw !== undefined && e.fw !== null && e.fw !== '') eff.fw = clamp(Math.round(e.fw), 0, 4);
+    if (e.blind) eff.blind = true;
+    const note = str(e.note, 40); if (note) eff.note = note;
+  }
+  const out = {
+    id: /^[\w-]{1,40}$/.test(c.id || '') ? c.id : 'c' + crypto.randomBytes(4).toString('hex'),
+    t: str(c.t, 50) || 'Νέα κάρτα', cmd: str(c.cmd, 50) || 'ΕΝΤΟΛΗ',
+    tone: TONES.includes(c.tone) ? c.tone : 'pink', target: clamp(Math.round(c.target || 100), 20, 300), max: clamp(Math.round(c.max || 40), 5, 100),
+    pick: PICKS[c.pick] ? c.pick : 'lowest1', eff,
+  };
+  const rule = str(c.rule, 220); if (rule) out.rule = rule;
+  if (c.allFw !== undefined && c.allFw !== null && c.allFw !== '') out.allFw = clamp(Math.round(c.allFw), 0, 4);
+  ['final', 'rescue', 'bonusKey', 'wrongCuffs', 'off'].forEach(k => { if (c[k]) out[k] = true; });
+  const img = validCardImg(c.img); if (img) out.img = img;
+  return out;
+}
+const defaultDeck = () => DECK.map(sanitizeCard);
+const cardPublic = (r, c) => c && { id: c.id, t: c.t, cmd: c.cmd, tone: c.tone, img: !!c.img, max: c.max,
+  rule: c.rule || null, fail: failText(c), target: r.target, final: !!c.final, pick: c.pick, eff: c.eff, allFw: c.allFw ?? null };
+function cardImgs(r) { const m = {}; r.deck.forEach(c => { if (c.img) m[c.id] = c.img; }); return m; }
+
 const DONE = { offer: p => p.locked, sabotage: p => !!p.action, reaction: p => !!p.reaction, vote: p => !!p.vote };
 
 const rooms = {};
@@ -49,16 +115,17 @@ function freshStats() {
     hogSince: 0, checkAt: 0, checkPending: 0, checkAlerted: false };
 }
 function makeCode() { const L = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789'; let c; do { c = Array.from({ length: 4 }, () => rand(L)).join(''); } while (rooms[c]); return c; }
-function validPhoto(s) { return typeof s === 'string' && s.length < 60000 && /^data:image\/(jpeg|png|webp);base64,[A-Za-z0-9+/=]+$/.test(s) ? s : null; }
+function validPhoto(s) { return typeof s === 'string' && s.length < 150000 && /^data:image\/(jpeg|png|webp);base64,[A-Za-z0-9+/=]+$/.test(s) ? s : null; }
 
-async function createRoom(origin, hostKey) {
+async function createRoom(origin, hostKey, deck) {
   const o = typeof origin === 'string' && /^https?:\/\/[^\s"'<>]+$/.test(origin) ? origin.replace(/\/$/, '') : '';
   const code = makeCode();
   const joinUrl = `${o}/play?room=${code}`;
   const qr = await QRCode.toDataURL(joinUrl, { margin: 1, width: 480 });
   const r = { code, origin: o, hostKey, joinUrl, qr, phase: 'lobby', round: 0, step: 0, endsAt: 0, paused: false, pausedLeft: null,
     alert: null, flash: null, showRules: false, players: {}, order: [], card: null, nextCard: null, used: [], target: 0, reveal: null, events: [],
-    log: [], seq: null, reactStart: 0, settings: { hogtie: true, bad: 'auto', hogMax: 5 }, winner: null, rescue: null,
+    log: [], seq: null, reactStart: 0, settings: { hogtie: true, bad: 'auto', hogMax: 5, rounds: 5, startPoints: 100, income: 20, dur: { ...DUR } }, winner: null, rescue: null,
+    deck: Array.isArray(deck) && deck.length ? deck.slice(0, 80).map(sanitizeCard) : defaultDeck(), album: [], showAlbum: false,
     lastVotes: {}, totalVotes: {}, series: { squad: 0, bad: 0, games: 0 }, touched: Date.now() };
   rooms[code] = r;
   return r;
@@ -103,7 +170,7 @@ function expireHogties(r) {
 }
 function begin(r, phase) {
   r.step++; r.phase = phase; expireHogties(r);
-  r.paused = false; r.pausedLeft = null; r.endsAt = Date.now() + DUR[phase] * 1000;
+  r.paused = false; r.pausedLeft = null; r.endsAt = Date.now() + ((r.settings.dur && r.settings.dur[phase]) || DUR[phase]) * 1000;
   if (r.alert) pause(r);
 }
 
@@ -114,7 +181,7 @@ function startMatch(r) {
   const nBad = r.settings.bad === 'auto' ? (ps.length >= 7 ? 2 : 1) : Number(r.settings.bad);
   const badIds = shuffle(ps).slice(0, Math.min(nBad, ps.length - 2)).map(p => p.pid);
   ps.forEach(p => {
-    Object.assign(p, freshStats());
+    Object.assign(p, freshStats(), { points: r.settings.startPoints || 100 });
     p.inMatch = true;
     p.role = badIds.includes(p.pid) ? 'bad' : 'squad';
     // Οποιαδήποτε ικανότητα σε οποιονδήποτε ρόλο: η χρήση της δεν προδίδει ποια είσαι
@@ -132,14 +199,16 @@ function startMatch(r) {
 }
 
 function drawCard(r) {
-  let idx = r.nextCard;
-  if (idx == null) {
-    let pool = DECK.map((_, i) => i).filter(i => !r.used.includes(i));
-    pool = r.round === 5 ? (pool.filter(i => DECK[i].final).length ? pool.filter(i => DECK[i].final) : pool) : pool.filter(i => !DECK[i].final);
-    if (!pool.length) pool = DECK.map((_, i) => i);
-    idx = rand(pool);
+  let c = r.nextCard && r.deck.find(x => x.id === r.nextCard);
+  if (!c) {
+    const on = r.deck.filter(x => !x.off); const all = on.length ? on : r.deck;
+    let pool = all.filter(x => !r.used.includes(x.id));
+    const last = r.round >= r.settings.rounds;
+    pool = last ? (pool.some(x => x.final) ? pool.filter(x => x.final) : pool) : pool.filter(x => !x.final);
+    if (!pool.length) pool = all.filter(x => !x.final).length ? all.filter(x => !x.final) : all;
+    c = rand(pool);
   }
-  r.nextCard = null; r.used.push(idx); r.card = DECK[idx];
+  r.nextCard = null; r.used.push(c.id); r.card = c;
 }
 const scaledTarget = r => Math.max(20, Math.round(r.card.target * active(r).length / 7 / 5) * 5);
 
@@ -170,13 +239,15 @@ function pickTargets(r, rule) {
     case 'suspect': { const t = topBy(ps, p => r.totalVotes[p.pid] || 0); out = t ? [t] : byPen.slice(0, 1); break; }
     case 'same': { const m = {}; ps.forEach(p => (m[p.offer] = m[p.offer] || []).push(p)); const g = Object.values(m).find(g => g.length >= 2); out = g ? g.slice(0, 2) : byOffer.slice(0, 2); break; }
     case 'zero': { const z = ps.filter(p => p.points <= 0); out = z.length ? [z[0]] : byPen.slice(0, 1); break; }
+    case 'mostPoints': out = [...ps].sort((a, b) => b.points - a.points).slice(0, 1); break;
+    case 'random': out = ps.slice(0, 1); break;
     default: out = byOffer.slice(0, 1);
   }
   return out.length ? out : byOffer.slice(0, 1);
 }
 function applyEffect(r, vs, e) {
-  if (e.swap && vs.length >= 2) { const [a, b] = vs; [a.footwear, b.footwear] = [b.footwear, a.footwear]; raise(r, a, e.firstLevel || 1, { note: 'σχοινί στους καρπούς' }); return; }
-  vs.forEach(p => raise(r, p, e.level || 1, { fw: e.fw, cuffMode: e.cuffMode, note: e.note }));
+  if (e.swap) { if (vs.length >= 2) { const [a, b] = vs; [a.footwear, b.footwear] = [b.footwear, a.footwear]; } if (vs[0]) raise(r, vs[0], 1, { cuffMode: 'Μπροστά' }); return; }
+  vs.forEach(p => { raise(r, p, e.level || 1, { fw: e.fw, cuffMode: e.cuffMode, note: e.note }); if (e.blind) p.blind = true; });
 }
 
 function endOffer(r) {
@@ -197,7 +268,7 @@ function endOffer(r) {
   ps.forEach(p => notify(p, `${auto.includes(p) ? '📵 Ήσουν εκτός: αυτόματη προσφορά ' : 'Έδωσες '}${p.offer} · Υπόλοιπο ${p.points}` + (victims.includes(p) ? ` · ⚠️ ΠΟΙΝΗ: ${statusLabel(p)}` : '')));
   if (auto.length) log(r, `📵 Αυτόματη προσφορά ${fair} για: ${auto.map(p => p.name).join(', ')}`);
   if (r.card.rescue && victims.length && victims[0].level === 3) r.rescue = victims[0].pid;
-  r.reveal = { type: 'offer', sum, target: r.target, success, victims: victims.map(v => v.pid), text: r.card.fail };
+  r.reveal = { type: 'offer', sum, target: r.target, success, victims: victims.map(v => v.pid), text: failText(r.card) };
   log(r, success ? `Επιτυχία ${sum}/${r.target}` : `Παραβίαση ${sum}/${r.target} → ${victims.map(v => v.name).join(', ')}`);
   r.phase = 'offer_r';
 }
@@ -288,7 +359,7 @@ function awards(r) {
   const top = f => { const p = [...ps].sort((a, b) => f(b) - f(a))[0]; return f(p) > 0 ? p : null; };
   return [['⛓️ Πιο Δεμένη της Βραδιάς', top(p => p.penalties)], ['🗝️ Βασίλισσα των Κλειδιών', top(p => p.keysEarned)],
     ['💸 Πιο Γενναιόδωρη', top(p => p.offeredTotal)], ['🕵️ Η Πιο Ύποπτη', top(p => r.totalVotes[p.pid] || 0)]]
-    .filter(([, p]) => p).map(([title, p]) => ({ title, name: p.name }));
+    .filter(([, p]) => p).map(([title, p]) => ({ title, name: p.name, pid: p.pid, avatar: p.avatar }));
 }
 function endGame(r, team, reason) {
   const ps = active(r);
@@ -324,9 +395,10 @@ function endPhase(r) {
 }
 const INCOME = 20, MAX_POINTS = 200;
 function payIncome(r) {
-  active(r).forEach(p => { p.points = Math.min(MAX_POINTS, p.points + INCOME); });
-  flash(r, `💰 Νέος γύρος: όλες πήρατε +${INCOME} πόντους!`);
-  log(r, `💰 +${INCOME} πόντοι σε όλες`);
+  const inc = r.settings.income ?? INCOME; if (!inc) return;
+  active(r).forEach(p => { p.points = Math.min(MAX_POINTS, p.points + inc); });
+  flash(r, `💰 Νέος γύρος: όλες πήρατε +${inc} πόντους!`);
+  log(r, `💰 +${inc} πόντοι σε όλες`);
 }
 function advance(r) {
   if (r.phase === 'offer_r') startSabotage(r);
@@ -334,7 +406,7 @@ function advance(r) {
   else if (r.phase === 'reaction_r') startVote(r);
   else if (r.phase === 'vote_r') {
     if (r.reveal && r.reveal.allFound) endGame(r, 'squad', 'Το Squad βρήκε όλες τις Bad Girls! 🕵️');
-    else if (r.round >= 5) endGame(r); else { r.round++; payIncome(r); startOffer(r); } }
+    else if (r.round >= r.settings.rounds) endGame(r); else { r.round++; payIncome(r); startOffer(r); } }
 }
 function maybeAutoEnd(r) {
   const f = DONE[r.phase]; const ps = active(r).filter(p => p.connected);
@@ -361,7 +433,7 @@ function common(r) {
   return {
     code: r.code, joinUrl: r.joinUrl, phase: r.phase, round: r.round, now: Date.now(), endsAt: r.endsAt,
     paused: r.paused, pausedLeft: r.pausedLeft, alert: r.alert, showRules: r.showRules, flash: r.flash, settings: r.settings, LEVELS, FOOTWEAR, CUFF_MODES,
-    card: r.card && { t: r.card.t, cmd: r.card.cmd, max: r.card.max, rule: r.card.rule || null, fail: r.card.fail, target: r.target },
+    card: cardPublic(r, r.card), showAlbum: r.showAlbum && r.album.length > 0,
     done: f ? ps.filter(f).length : 0, total: ps.length, reveal: r.reveal, events: r.events,
     rule: r.phase === 'reaction' ? fullRule(r) : null,
     seated: ['lobby', 'end'].includes(r.phase) ? '' : seatedLine(r),
@@ -385,7 +457,7 @@ function sync(r) {
   const c = common(r);
   io.to(r.code + ':tv').emit('tv', { ...c, qr: r.qr, seq: r.phase === 'reaction' ? r.seq : null });
   io.to(r.code + ':host').emit('host', { ...c, qr: r.qr, seq: r.phase === 'reaction' ? r.seq : null, log: r.log, nextCard: r.nextCard,
-    deck: DECK.map(d => d.t),
+    deck: r.deck.map(c => ({ ...c, img: !!c.img, fail: failText(c) })), album: r.album.map(a => ({ id: a.id, by: a.by, at: a.at })), PICKS: Object.fromEntries(Object.entries(PICKS).map(([k, v]) => [k, v[0]])),
     priv: list(r).map(p => ({ pid: p.pid, name: p.name, role: p.role, ability: p.ability ? ABILITIES[p.ability].name : null,
       abilityUsed: p.abilityUsed, points: p.points, offer: p.offer, locked: p.locked, jammed: p.jammed,
       action: p.action && p.action.type, vote: p.vote && r.players[p.vote] ? r.players[p.vote].name : null })) });
@@ -404,7 +476,20 @@ function hostAction(r, m) {
     case 'time': if (INPUT.includes(r.phase)) { const d = clamp(m.s, -30, 60) * 1000; if (r.paused) r.pausedLeft = Math.max(1000, r.pausedLeft + d); else r.endsAt = Math.max(Date.now() + 1000, r.endsAt + d); } break;
     case 'endNow': if (INPUT.includes(r.phase)) endPhase(r); break;
     case 'repeat': { const f = { offer: () => startOffer(r, true), sabotage: () => startSabotage(r), reaction: () => startReaction(r), vote: () => startVote(r) }[r.phase]; if (f) { r.step--; f(); } break; }
-    case 'card': r.nextCard = (m.i === null || m.i === undefined || m.i === '') ? null : clamp(m.i, 0, DECK.length - 1); break;
+    case 'card': r.nextCard = r.deck.some(c => c.id === m.id) ? m.id : null; break;
+    case 'deckSave': {
+      const c = sanitizeCard(m.card || {}); const i = r.deck.findIndex(x => x.id === c.id);
+      if (m.card && m.card.img === true && i >= 0 && r.deck[i].img) c.img = r.deck[i].img;   // κράτα την υπάρχουσα εικόνα
+      if (i >= 0) r.deck[i] = c; else if (r.deck.length < 80) r.deck.push(c);
+      io.to(r.code).emit('cardImgs', cardImgs(r)); break;
+    }
+    case 'deckToggle': { const c = r.deck.find(x => x.id === m.id); if (c) c.off = !c.off; break; }
+    case 'deckDelete': if (r.deck.length > 1) r.deck = r.deck.filter(x => x.id !== m.id); break;
+    case 'deckReset': r.deck = defaultDeck(); io.to(r.code).emit('cardImgs', cardImgs(r)); break;
+    case 'deckImport': if (Array.isArray(m.deck) && m.deck.length) { r.deck = m.deck.slice(0, 80).map(sanitizeCard); io.to(r.code).emit('cardImgs', cardImgs(r)); } break;
+    case 'shot': addShot(r, 'Host', m.img); break;
+    case 'albumDel': r.album = r.album.filter(a => a.id !== m.id); io.to(r.code + ':tv').to(r.code + ':host').emit('album', r.album); break;
+    case 'albumShow': r.showAlbum = !r.showAlbum && r.album.length > 0; break;
     case 'player': {
       const p = r.players[m.pid]; if (!p) return;
       if (m.kick) { delete r.players[p.pid]; r.order = r.order.filter(x => x !== p.pid); if (p.sid) io.to(p.sid).emit('gone'); log(r, `${p.name} αφαιρέθηκε`); return; }
@@ -422,6 +507,10 @@ function hostAction(r, m) {
       if (m.hogtie !== undefined) { r.settings.hogtie = !!m.hogtie; if (!r.settings.hogtie) list(r).forEach(p => { if (p.level === 3) setLevel(r, p, 2); }); }
       if (['auto', '1', '2'].includes(m.bad)) r.settings.bad = m.bad;
       if ([3, 5, 10].includes(Number(m.hogMax))) r.settings.hogMax = Number(m.hogMax);
+      if ([3, 5, 7].includes(Number(m.rounds))) r.settings.rounds = Math.max(Number(m.rounds), INPUT.includes(r.phase) || r.phase.endsWith('_r') ? r.round : 0);
+      if ([50, 100, 150, 200].includes(Number(m.startPoints))) r.settings.startPoints = Number(m.startPoints);
+      if ([0, 10, 20, 30].includes(Number(m.income))) r.settings.income = Number(m.income);
+      if (m.dur && INPUT.includes(m.dur.phase) && [10, 15, 20, 30, 45, 60, 90].includes(Number(m.dur.s))) r.settings.dur[m.dur.phase] = Number(m.dur.s);
       break;
   }
 }
@@ -500,7 +589,18 @@ function playerAction(r, p, m) {
       break;
     }
     case 'again': flash(r, `🔁 Η ${p.name} θέλει νέα παρτίδα!`); break;
+    case 'photo': { const ph = validPhoto(m.img); if (!ph) return; p.photo = ph; io.to(r.code).emit('photos', photos(r)); notify(p, '📸 Η selfie σου άλλαξε!'); break; }
+    case 'shot': if (addShot(r, p.name, m.img)) notify(p, '📸 Η φωτογραφία μπήκε στο άλμπουμ της βραδιάς!'); break;
   }
+}
+
+// Άλμπουμ βραδιάς: μένει ΜΟΝΟ στη μνήμη (δεν γράφεται στον δίσκο)
+function addShot(r, by, img) {
+  const data = validCardImg(img); if (!data) return false;
+  const a = { id: crypto.randomBytes(5).toString('hex'), by, at: Date.now(), img: data };
+  r.album.push(a); if (r.album.length > 80) r.album.shift();
+  io.to(r.code + ':tv').to(r.code + ':host').emit('album', r.album);
+  log(r, `📸 Νέα φωτογραφία από ${by}`); return true;
 }
 
 // Τρέχει σε πραγματικό χρόνο, ακόμα και με το παιχνίδι σε παύση
@@ -525,14 +625,14 @@ function safetyTick(r, now) {
 }
 
 // ---------- SOCKETS ----------
-function attachHost(socket, r) { socket.data = { room: r.code, kind: 'host' }; socket.join(r.code); socket.join(r.code + ':host'); socket.emit('photos', photos(r)); }
+function attachHost(socket, r) { socket.data = { room: r.code, kind: 'host' }; socket.join(r.code); socket.join(r.code + ':host'); socket.emit('photos', photos(r)); socket.emit('cardImgs', cardImgs(r)); socket.emit('album', r.album); }
 
 io.on('connection', socket => {
   const cur = () => rooms[socket.data.room];
 
   socket.on('host:create', async (m = {}, cb = () => {}) => {
     const key = typeof m.hostKey === 'string' && m.hostKey.length > 10 ? m.hostKey : crypto.randomUUID();
-    const r = await createRoom(m.origin, key);
+    const r = await createRoom(m.origin, key, m.deck);
     attachHost(socket, r); cb({ ok: true, code: r.code, hostKey: key }); sync(r);
   });
   socket.on('host:resume', (m = {}, cb = () => {}) => {
@@ -542,7 +642,7 @@ io.on('connection', socket => {
   socket.on('host', (m = {}) => { const r = cur(); if (!r || socket.data.kind !== 'host') return; hostAction(r, m); sync(r); });
   socket.on('host:reset', async () => {
     const r = cur(); if (!r || socket.data.kind !== 'host') return;
-    const nr = await createRoom(r.origin, r.hostKey);
+    const nr = await createRoom(r.origin, r.hostKey, r.deck);
     io.to(r.code + ':tv').emit('moved', nr.code);
     list(r).forEach(p => { if (p.sid) io.to(p.sid).emit('gone'); });
     io.in(r.code).socketsLeave([r.code, r.code + ':tv', r.code + ':host']);
@@ -553,7 +653,7 @@ io.on('connection', socket => {
   socket.on('tv:join', (m = {}, cb = () => {}) => {
     const r = rooms[String(m.code || '').toUpperCase()]; if (!r) return cb({ ok: false });
     socket.data = { room: r.code, kind: 'tv' }; socket.join(r.code); socket.join(r.code + ':tv');
-    cb({ ok: true }); socket.emit('photos', photos(r)); sync(r);
+    cb({ ok: true }); socket.emit('photos', photos(r)); socket.emit('cardImgs', cardImgs(r)); socket.emit('album', r.album); sync(r);
   });
 
   socket.on('player:join', (m = {}, cb = () => {}) => {
@@ -571,7 +671,7 @@ io.on('connection', socket => {
     p.sid = socket.id; p.connected = true;
     socket.data = { room: r.code, kind: 'player', pid: p.pid }; socket.join(r.code);
     cb({ ok: true, pid: p.pid });
-    io.to(r.code).emit('photos', photos(r)); sync(r);
+    io.to(r.code).emit('photos', photos(r)); socket.emit('cardImgs', cardImgs(r)); sync(r);
   });
 
   socket.on('player', (m = {}) => {
@@ -596,7 +696,7 @@ const DATA_FILE = path.join(DATA_DIR, 'rooms.json');
 let lastSaved = '';
 function saveRooms() {
   try {
-    const json = JSON.stringify(rooms);
+    const json = JSON.stringify(rooms, (k, v) => (k === 'album' ? undefined : v));
     if (json === lastSaved) return;
     fs.mkdirSync(DATA_DIR, { recursive: true });
     fs.writeFileSync(DATA_FILE + '.tmp', json); fs.renameSync(DATA_FILE + '.tmp', DATA_FILE);
@@ -613,6 +713,11 @@ function loadRooms() {
       // Στη μέση φάσης: παγώνουμε τον χρόνο ώσπου ο Host να πατήσει «Συνέχεια»
       if (INPUT.includes(r.phase) && !r.paused) pause(r);
       r.series = r.series || { squad: 0, bad: 0, games: 0 };
+      r.album = []; r.showAlbum = false;
+      if (!Array.isArray(r.deck) || !r.deck.length) r.deck = defaultDeck();
+      r.settings = { rounds: 5, startPoints: 100, income: INCOME, ...r.settings, dur: { ...DUR, ...(r.settings && r.settings.dur) } };
+      if (r.card && !r.card.id) r.card = r.deck[0];
+      if (typeof r.nextCard === 'number') r.nextCard = null;
       flash(r, '🔌 Ο server ξεκίνησε ξανά. Το παιχνίδι συνεχίζει από εκεί που ήταν.');
       rooms[r.code] = r; n++;
     }

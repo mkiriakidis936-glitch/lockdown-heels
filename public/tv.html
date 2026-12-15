@@ -28,6 +28,10 @@ socket.on('connect', () => socket.emit('tv:join', { code }, res => {
 }));
 socket.on('moved', c => location.href = '/tv?room=' + c);
 socket.on('photos', m => { Object.assign(PHOTOS, m); if (S) render(); });
+let ALBUM = [], slideI = 0;
+socket.on('cardImgs', m => { for (const k in CARD_IMGS) delete CARD_IMGS[k]; Object.assign(CARD_IMGS, m); if (S) render(); });
+socket.on('album', a => { ALBUM = a || []; if (S) render(); });
+setInterval(() => { if (S && S.showAlbum && ALBUM.length) { slideI = (slideI + 1) % ALBUM.length; render(); } }, 5000);
 socket.on('tv', st => { S = st; syncClock(st); render(); });
 setInterval(() => {
   tickTimer(S);
@@ -51,7 +55,7 @@ const board = () => `${S.seated ? `<p class="safety">${esc(S.seated)}</p>` : ''}
 function render() {
   const s = S; let body = '';
   const head = `<header class="top"><div class="logo sm">LOCKDOWN <span>&amp;</span> HEELS</div>
-    <div class="ph">${s.round ? `Γύρος ${s.round}/5 · ` : ''}${PHASE_NAME[s.phase]}</div>${soundBtn()}<div id="timer" class="timer"></div></header>`;
+    <div class="ph">${s.round ? `Γύρος ${s.round}/${s.settings.rounds} · ` : ''}${PHASE_NAME[s.phase]}</div>${soundBtn()}<div id="timer" class="timer"></div></header>`;
   const key = s.phase + '|' + s.round, entered = key !== prevKey;
   if (entered && prevKey) SFX.play(phaseSound(s));
   prevKey = key;
@@ -60,20 +64,19 @@ function render() {
       body = `<div class="lobby"><div class="qrbox"><img src="${s.qr}" alt="QR"><div class="code">${esc(s.code)}</div><small>${esc(s.joinUrl)}</small></div>
       <div><h2>Σκανάρετε το QR & μπείτε!</h2>
       <p>👠 Dress code: βάλτε μπροστά σας τα παπούτσια/σαγιονάρες σας. Χειροπέδες, σχοινιά & μάσκες στο κέντρο.</p>
-      <div class="lobby-how"><b>Πώς παίζεται:</b> 5 γύροι · κρυφοί ρόλοι 💖 Squad vs 😈 Bad Girls · κάθε γύρος: 🃏 προσφορά → 🕶️ σαμποτάζ → ⚡ αντίδραση → 🚨 ψηφοφορία. Ο Host δείχνει τις πλήρεις οδηγίες στην οθόνη.</div>
+      <div class="lobby-how"><b>Πώς παίζεται:</b> ${s.settings.rounds} γύροι · κρυφοί ρόλοι 💖 Squad vs 😈 Bad Girls · κάθε γύρος: 🃏 προσφορά → 🕶️ σαμποτάζ → ⚡ αντίδραση → 🚨 ψηφοφορία. Ο Host δείχνει τις πλήρεις οδηγίες στην οθόνη.</div>
       ${seriesHTML(s)}<p class="muted small">🛑 Κάθε κινητό έχει κουμπί STOP · 🚧 Κάθε παίκτρια ορίζει τα όριά της · Χειροπέδες με γρήγορη απασφάλιση, κλειδιά στο τραπέζι · Ψαλίδι ασφαλείας δίπλα · 🪑 Όποια είναι δεμένη στα πόδια μένει καθιστή · Hogtie μόνο σε καναπέ/στρώμα, χαλαρό, με όριο χρόνου, ποτέ τίποτα γύρω από τον λαιμό, ποτέ μόνη της.</p>
       <div class="board">${s.players.map(p => `<div class="chip${p.connected ? '' : ' off'}">${avatarHTML(p, 44)}<div><b>${esc(p.name)}</b>${p.virtual ? ' 🎭' : ''}<small>${p.connected ? '🟢 Έτοιμη στο Δίκτυο' : '⚪ Εκτός'}</small></div></div>`).join('') || '<p class="muted">Περιμένουμε τις πρώτες παίκτριες…</p>'}</div></div></div>`;
       break;
     case 'offer':
-      body = `<div class="card big"><div class="ctitle">«${esc(s.card.t)}»</div><div class="cmd">${esc(s.card.cmd)}</div>
-        <div class="target">Απαιτούνται <b>${s.card.target}</b> Πόντοι σε 30"</div>
+      body = `${cardHTML(s.card, 'lg')}<div class="card big"><div class="target">Απαιτούνται <b>${s.card.target}</b> πόντοι σε ${s.settings.dur.offer}"</div>
         <p class="muted">Σύρετε κρυφά στο κινητό πόσους πόντους δίνετε (0–${s.card.max}).</p>
         <div class="progress"><div style="width:${pct(s.done, s.total)}%"></div></div><p>${s.done}/${s.total} παίκτριες κλείδωσαν επιλογή</p></div>${board()}`;
       break;
     case 'offer_r': { const r = s.reveal;
       body = `<div class="card big ${r.success ? 'ok' : 'bad'}"><div class="sum">${r.sum} / ${r.target}</div>
         <div class="verdict">${r.success ? '✅ ΕΠΙΤΥΧΙΑ' : '🚨 ΠΑΡΑΒΙΑΣΗ'}</div>
-        ${r.success ? '<p>Όλες μένουν ελεύθερες αυτή τη φορά!</p>' : `<p class="order">${esc(r.text)}</p><p class="victims">🎯 ${r.victims.map(pname).join(' & ')}</p><p class="muted">Εφαρμόστε την ποινή, μετά ο Host συνεχίζει.</p>`}
+        ${r.success ? '<p>Όλες μένουν ελεύθερες αυτή τη φορά!</p>' : `<p class="order">${esc(r.text)}</p><div class="faces">${r.victims.map(id => { const p = s.players.find(x => x.pid === id); return p ? `<div>${avatarHTML(p, 130)}${esc(p.name)}</div>` : ''; }).join('')}</div><p class="muted">Εφαρμόστε την ποινή, μετά ο Host συνεχίζει.</p>`}
         </div>${board()}`; break; }
     case 'sabotage':
       body = `<div class="card big"><div class="ctitle">🕶️ Κρυφό Σαμποτάζ</div><p>😈 Bad Girls: <b>ΧΕΙΡΟΠΕΔΕΣ</b> · 💖 Squad: <b>ΠΡΟΣΤΑΣΙΑ</b> · Όλες: <b>ΑΝΤΑΛΛΑΓΗ</b> & <b>ΣΚΑΝΑΡΙΣΜΑ</b></p><p class="muted">Κρατήστε τις οθόνες σας κρυφές!</p>
@@ -90,27 +93,28 @@ function render() {
       break;
     case 'reaction_r': { const r = s.reveal;
       body = `<div class="card big"><div class="ctitle">🗝️ Κλειδιά Απελευθέρωσης</div>
-        ${r.winners.length ? r.winners.map((w, i) => `<div class="winner">${i + 1}. ${esc(w.name)} <small class="muted">${(w.ms / 1000).toFixed(2)}s</small></div>`).join('') : '<p>Καμία σωστή απάντηση!</p>'}
+        ${r.winners.length ? r.winners.map((w, i) => `<div class="winner">${i + 1}. ${avatarHTML(s.players.find(p => p.pid === w.pid) || w, 70)} ${esc(w.name)} <small class="muted">${(w.ms / 1000).toFixed(2)}s</small></div>`).join('') : '<p>Καμία σωστή απάντηση!</p>'}
         ${r.extra.map(e => `<p>${esc(e)}</p>`).join('')}</div>${board()}`; break; }
     case 'vote':
       body = `<div class="card big"><div class="ctitle">🚨 Συναγερμός Hogtie</div><p>Ψηφίστε ποια πιστεύετε ότι είναι Bad Girl. Η πιο ψηφισμένη δένεται ένα επίπεδο. Αν είναι Bad Girl, αποκαλύπτεται και όσες τη βρήκαν παίρνουν Κλειδί!</p>
         <div class="progress"><div style="width:${pct(s.done, s.total)}%"></div></div><p>${s.done}/${s.total} ψήφισαν</p></div>${board()}`;
       break;
     case 'vote_r': { const r = s.reveal; const v = r.victim && s.players.find(p => p.pid === r.victim);
-      body = `<div class="card big ${v ? 'bad' : ''}">${v ? `<div class="ctitle">🚨 ${esc(v.name)}</div><div class="verdict">→ ${LV_ICON[v.level]} ${esc(s.LEVELS[v.level])}</div>
+      body = `<div class="card big ${v ? 'bad' : ''}">${v ? `<div class="faces"><div>${avatarHTML(v, 170)}</div></div><div class="ctitle">🚨 ${esc(v.name)}</div><div class="verdict">→ ${LV_ICON[v.level]} ${esc(s.LEVELS[v.level])}</div>
         <div class="verdict">${r.role === 'bad' ? '😈 ΗΤΑΝ BAD GIRL!' : '💖 Ήταν αθώα…'}</div>
         ${r.keyed && r.keyed.length ? `<p>🗝️ Κλειδί για σωστή ψήφο: ${r.keyed.map(esc).join(', ')}</p>` : ''}
         ${r.allFound ? '<p><b>🕵️ Βρέθηκαν ΟΛΕΣ οι Bad Girls!</b></p>' : ''}
         ${v.level === 3 ? '<p>Ελεγχόμενο Hogtie για 1 γύρο, σε άνετη στάση, με γρήγορο κόμπο ασφαλείας.</p>' : ''}` : '<div class="ctitle">Καμία ψήφος, όλες γλίτωσαν!</div>'}
-        <div class="tally">${r.tally.map(t => `<div><span>${esc(t.name)}</span><b>${t.votes}</b></div>`).join('')}</div></div>${board()}`; break; }
+        <div class="tally">${r.tally.map(t => `<div>${avatarHTML(s.players.find(p => p.pid === t.pid) || t, 34)}<span>${esc(t.name)}</span><b>${t.votes}</b></div>`).join('')}</div></div>${board()}`; break; }
     case 'end': { const w = s.winner;
       body = `<div class="card big ${w.team === 'bad' ? 'bad' : 'ok'}"><div class="verdict">${w.team === 'bad' ? '😈 ΝΙΚΗΣΑΝ ΟΙ BAD GIRLS' : '💖 ΝΙΚΗΣΕ ΤΟ SQUAD'}</div>
-        <p>${esc(w.reason)}</p><div class="awards">${w.awards.map(a => `<div>${a.title}<b>${esc(a.name)}</b></div>`).join('')}</div>
+        <p>${esc(w.reason)}</p>${awardsHTML(w)}
         ${tableHTML(w)}${seriesHTML(s)}
         <p class="safety">🔓 Λύστε όλα τα δεσίματα τώρα!</p></div>`; break; }
   }
   $('#app').innerHTML = head + `<main class="${entered ? 'enter' : ''}">${body}</main>`
-    + (s.showRules ? `<div class="rules-ov"><h1 class="logo">ΠΩΣ ΠΑΙΖΕΤΑΙ</h1>${rulesHTML()}</div>` : '');
+    + (s.showRules ? `<div class="rules-ov"><h1 class="logo">ΠΩΣ ΠΑΙΖΕΤΑΙ</h1>${rulesHTML(S && S.settings ? S.settings.rounds : 5)}</div>` : '')
+    + (s.showAlbum && ALBUM.length ? (() => { const a = ALBUM[slideI % ALBUM.length]; return `<div class="slideshow"><img src="${a.img}" alt=""><p>📸 ${esc(a.by)} · ${slideI % ALBUM.length + 1}/${ALBUM.length}</p></div>`; })() : '');
   tickTimer(S);
   const al = $('#alert');
   if (s.alert && !alarmT) { SFX.play('alarm'); alarmT = setInterval(() => SFX.play('alarm'), 4000); }
