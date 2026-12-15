@@ -2,6 +2,7 @@
 const express = require('express');
 const http = require('http');
 const path = require('path');
+const fs = require('fs');
 const crypto = require('crypto');
 const { Server } = require('socket.io');
 const QRCode = require('qrcode');
@@ -58,7 +59,7 @@ async function createRoom(origin, hostKey) {
   const r = { code, origin: o, hostKey, joinUrl, qr, phase: 'lobby', round: 0, step: 0, endsAt: 0, paused: false, pausedLeft: null,
     alert: null, flash: null, showRules: false, players: {}, order: [], card: null, nextCard: null, used: [], target: 0, reveal: null, events: [],
     log: [], seq: null, reactStart: 0, settings: { hogtie: true, bad: 'auto', hogMax: 5 }, winner: null, rescue: null,
-    lastVotes: {}, totalVotes: {}, touched: Date.now() };
+    lastVotes: {}, totalVotes: {}, series: { squad: 0, bad: 0, games: 0 }, touched: Date.now() };
   rooms[code] = r;
   return r;
 }
@@ -283,10 +284,11 @@ function endVote(r) {
 
 function awards(r) {
   const ps = active(r); if (!ps.length) return [];
-  const top = f => [...ps].sort((a, b) => f(b) - f(a))[0];
+  // Βραβείο μόνο αν κάποια έχει πραγματικά κάτι να δείξει (όχι «Βασίλισσα των Κλειδιών» με 0 κλειδιά)
+  const top = f => { const p = [...ps].sort((a, b) => f(b) - f(a))[0]; return f(p) > 0 ? p : null; };
   return [['⛓️ Πιο Δεμένη της Βραδιάς', top(p => p.penalties)], ['🗝️ Βασίλισσα των Κλειδιών', top(p => p.keysEarned)],
     ['💸 Πιο Γενναιόδωρη', top(p => p.offeredTotal)], ['🕵️ Η Πιο Ύποπτη', top(p => r.totalVotes[p.pid] || 0)]]
-    .map(([title, p]) => ({ title, name: p.name }));
+    .filter(([, p]) => p).map(([title, p]) => ({ title, name: p.name }));
 }
 function endGame(r, team, reason) {
   const ps = active(r);
@@ -297,7 +299,15 @@ function endGame(r, team, reason) {
     team = tied >= sq.length / 2 ? 'bad' : 'squad';
     reason = team === 'bad' ? `Οι Bad Girls κλείδωσαν ${tied}/${sq.length} του Squad!` : `Το Squad κράτησε ελεύθερες ${sq.length - tied}/${sq.length}!`;
   }
-  r.winner = { team, reason, awards: awards(r), roles: ps.map(p => ({ name: p.name, role: p.role, penalties: p.penalties })) };
+  // Τελικός πίνακας: πρώτα η νικήτρια ομάδα, μετά πόντοι, κλειδιά, λιγότερες ποινές
+  const won = p => (p.role === 'bad') === (team === 'bad');
+  ps.forEach(p => { if (won(p)) p.wins = (p.wins || 0) + 1; });
+  const table = [...ps].sort((a, b) => won(b) - won(a) || b.points - a.points || b.keysEarned - a.keysEarned || a.penalties - b.penalties)
+    .map(p => ({ pid: p.pid, name: p.name, avatar: p.avatar, role: p.role, won: won(p), points: p.points, keys: p.keysEarned,
+      penalties: p.penalties, offered: p.offeredTotal, level: p.level, wins: p.wins || 0 }));
+  r.series = r.series || { squad: 0, bad: 0, games: 0 };
+  r.series[team]++; r.series.games++;
+  r.winner = { team, reason, awards: awards(r), table, roles: ps.map(p => ({ name: p.name, role: p.role, penalties: p.penalties })) };
   r.phase = 'end'; r.endsAt = 0; log(r, `ΤΕΛΟΣ: ${reason}`);
 }
 function checkLockdown(r) {
@@ -356,7 +366,7 @@ function common(r) {
     rule: r.phase === 'reaction' ? fullRule(r) : null,
     seated: ['lobby', 'end'].includes(r.phase) ? '' : seatedLine(r),
     rescue: r.rescue && r.players[r.rescue] ? r.players[r.rescue].name : null,
-    winner: r.phase === 'end' ? r.winner : null,
+    winner: r.phase === 'end' ? r.winner : null, series: r.series,
     players: list(r).map(p => ({ pid: p.pid, name: p.name, avatar: p.avatar, connected: p.connected, inMatch: p.inMatch,
       level: p.level, cuffMode: p.cuffMode, footwear: p.footwear, blind: p.blind, keys: p.keys, virtual: p.virtual, note: p.note, revealed: p.revealed,
       limit: limitOf(p), noBack: !!p.noBack, hogUntil: hogUntil(r, p), checkPending: !!p.checkPending })),
@@ -578,6 +588,40 @@ io.on('connection', socket => {
     if (p && p.sid === socket.id) { p.connected = false; sync(r); }
   });
 });
+
+// ---------- ΑΠΟΘΗΚΕΥΣΗ (επιβίωση σε restart / redeploy) ----------
+// Σε Railway: πρόσθεσε Volume → γεμίζει αυτόματα το RAILWAY_VOLUME_MOUNT_PATH.
+const DATA_DIR = process.env.DATA_DIR || process.env.RAILWAY_VOLUME_MOUNT_PATH || path.join(__dirname, '.data');
+const DATA_FILE = path.join(DATA_DIR, 'rooms.json');
+let lastSaved = '';
+function saveRooms() {
+  try {
+    const json = JSON.stringify(rooms);
+    if (json === lastSaved) return;
+    fs.mkdirSync(DATA_DIR, { recursive: true });
+    fs.writeFileSync(DATA_FILE + '.tmp', json); fs.renameSync(DATA_FILE + '.tmp', DATA_FILE);
+    lastSaved = json;
+  } catch (e) { console.error('Αποτυχία αποθήκευσης:', e.message); }
+}
+function loadRooms() {
+  try {
+    if (!fs.existsSync(DATA_FILE)) return;
+    const data = JSON.parse(fs.readFileSync(DATA_FILE, 'utf8')); const now = Date.now(); let n = 0;
+    for (const r of Object.values(data)) {
+      if (!r || !r.code || now - r.touched > 12 * 3600 * 1000) continue;
+      Object.values(r.players).forEach(p => { p.connected = false; p.sid = null; });
+      // Στη μέση φάσης: παγώνουμε τον χρόνο ώσπου ο Host να πατήσει «Συνέχεια»
+      if (INPUT.includes(r.phase) && !r.paused) pause(r);
+      r.series = r.series || { squad: 0, bad: 0, games: 0 };
+      flash(r, '🔌 Ο server ξεκίνησε ξανά. Το παιχνίδι συνεχίζει από εκεί που ήταν.');
+      rooms[r.code] = r; n++;
+    }
+    console.log(`Φορτώθηκαν ${n} δωμάτια από ${DATA_FILE}`);
+  } catch (e) { console.error('Αποτυχία φόρτωσης:', e.message); }
+}
+loadRooms();
+setInterval(saveRooms, 5000);
+['SIGTERM', 'SIGINT'].forEach(sig => process.on(sig, () => { saveRooms(); process.exit(0); }));
 
 setInterval(() => {
   const now = Date.now();

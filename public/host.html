@@ -32,7 +32,7 @@ function curHTML() {
   if (s.phase === 'lobby') return `<div class="card"><div class="ctitle">Lobby</div><p>${s.players.length} παίκτριες συνδεδεμένες (min 3, max 12). Άνοιξε την TV και πάτα «Έναρξη Παρτίδας».</p></div>`;
   if (s.phase === 'end') return `<div class="card ${s.winner.team === 'bad' ? 'bad' : 'ok'}"><div class="ctitle">${s.winner.team === 'bad' ? '😈 Νίκη Bad Girls' : '💖 Νίκη Squad'}</div>
     <p>${esc(s.winner.reason)}</p><div class="awards">${s.winner.awards.map(a => `<div>${a.title}<b>${esc(a.name)}</b></div>`).join('')}</div>
-    <p class="safety">🔓 Πάτα «Λύση Όλων» και λύστε όλα τα props.</p></div>`;
+    ${tableHTML(s.winner)}${seriesHTML(s)}<p class="safety">🔓 Πάτα «Λύση Όλων» και λύστε όλα τα props.</p></div>`;
   if (!s.card) return '';
   h += `<div class="card"><div class="ctitle">«${esc(s.card.t)}»</div><div><b>${esc(s.card.cmd)}</b> · Στόχος ${s.card.target} (0–${s.card.max}/παίκτρια)</div>
     <p class="muted">Αποτυχία: ${esc(s.card.fail)}</p>${s.card.rule ? `<p>📏 ${esc(s.card.rule)}</p>` : ''}`;
@@ -77,7 +77,7 @@ function render() {
     <button data-h="endNow" ${isIn ? '' : 'disabled'}>⏹ Άμεση Λήξη</button><button data-h="repeat" ${isIn ? '' : 'disabled'}>↺ Επανάληψη</button>
     <button data-h="rules" class="${S.showRules ? 'primary' : ''}">📖 ${S.showRules ? 'Κλείσιμο οδηγιών' : 'Οδηγίες στην TV'}</button>`;
   });
-  sec('hcur', [S.phase, S.round, S.card, S.reveal, S.events, S.done, S.total, S.seq, S.winner], curHTML);
+  sec('hcur', [S.phase, S.round, S.card, S.reveal, S.events, S.done, S.total, S.seq, S.winner, S.series], curHTML);
   sec('hroster', [S.players, S.priv.map(p => p.points), S.settings.hogtie], rosterHTML);
   sec('hlinks', [S.code, S.qr], () => { const tv = `${location.origin}/tv?room=${S.code}`;
     return `<div class="card"><b>📺 Οθόνη TV</b><div class="row" style="margin:.4rem 0"><a href="${tv}" target="_blank"><button>Άνοιγμα TV</button></a><button data-h="copy" data-v="${esc(tv)}">Αντιγραφή link</button></div>

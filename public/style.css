@@ -126,3 +126,17 @@ aside .card{margin-top:0}
 @keyframes count{from{transform:scale(1.6);opacity:0}to{transform:none;opacity:1}}
 .alert{animation:blink 1s infinite alternate}@keyframes blink{to{background:#a0002af0}}
 .modal.check>div{border:2px solid var(--gold);text-align:center}
+/* Τελικός πίνακας */
+table.score{width:100%;max-width:760px;margin:1rem auto;border-collapse:separate;border-spacing:0 .3rem;text-align:center}
+table.score th{font-size:.85em;color:var(--gold);font-weight:600;padding:.2rem .4rem}
+table.score td{background:#12081a;padding:.45rem .5rem}
+table.score td:first-child{border-radius:10px 0 0 10px;font-weight:700}table.score td:last-child{border-radius:0 10px 10px 0}
+table.score td:nth-child(2){text-align:left}
+table.score tr.won td{background:#1d2a1a}table.score tr.won td:first-child{box-shadow:inset 3px 0 0 var(--ok)}
+table.score tr.me td{outline:1px solid var(--gold)}
+.enter table.score tr{animation:fadeup .45s both}
+.series{margin:.6rem auto;padding:.5rem 1rem;border-radius:99px;background:#12081a;display:inline-block}
+.series .sq{color:var(--ok)}.series .bd{color:var(--bad)}
+.mystats{display:grid;grid-template-columns:repeat(5,1fr);gap:.3rem;margin:.8rem 0}
+.mystats div{background:#12081a;border-radius:10px;padding:.4rem .2rem;text-align:center}
+.mystats b{display:block;font-size:1.2em;color:var(--gold)}.mystats small{font-size:.7em;opacity:.8}

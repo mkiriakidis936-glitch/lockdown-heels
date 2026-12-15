@@ -123,8 +123,13 @@ function body() {
       <p class="muted">Τέλος γύρου ${S.round}/5</p></div>`; }
     case 'end': { const w = S.winner; const won = (w.team === 'bad') === (me.role === 'bad');
       return `<div class="pcard ${won ? 'ok' : 'bad'}"><div class="ctitle">${won ? '🏆 ΚΕΡΔΙΣΕΣ!' : '💔 Έχασες'}</div>
-      <p>Ο ρόλος σου: <b>${me.role === 'bad' ? '😈 Bad Girl' : '💖 Squad'}</b></p><p>${esc(w.reason)}</p><p>Ποινές βραδιάς: ${me.penalties}</p>
-      <button class="primary full" data-a="again">🔁 Νέος Γύρος</button></div>`; }
+      <p>Ο ρόλος σου: <b>${me.role === 'bad' ? '😈 Bad Girl' : '💖 Squad'}</b></p><p>${esc(w.reason)}</p>
+      ${(() => { const t = w.table || [], i = t.findIndex(x => x.pid === me.pid), row = t[i];
+        return row ? `<div class="mystats"><div><b>#${i + 1}</b><small>θέση</small></div><div><b>${row.points}</b><small>πόντοι</small></div><div><b>${row.keys}</b><small>κλειδιά</small></div><div><b>${row.penalties}</b><small>ποινές</small></div><div><b>${row.wins}</b><small>νίκες βραδιάς</small></div></div>` : ''; })()}
+      ${w.awards.filter(a => a.name === me.name).map(a => `<p>🏅 ${a.title}</p>`).join('')}
+      ${S.series && S.series.games ? `<p class="muted">Σκορ βραδιάς: 💖 ${S.series.squad} – ${S.series.bad} 😈</p>` : ''}
+      <p class="muted">🔓 Ζήτα να σε λύσουν πρώτα απ' όλα!</p>
+      <button class="primary full" data-a="again">🔁 Θέλω κι άλλη παρτίδα</button></div>`; }
   }
   return '';
 }

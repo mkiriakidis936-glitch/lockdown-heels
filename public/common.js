@@ -94,3 +94,17 @@ const SFX = (() => {
     toggle() { on = !on; localStorage.setItem('lh_sound', on ? '1' : '0'); if (on) { ac(); LIB.ping(); } return on; },
   };
 })();
+
+// Τελικός πίνακας & σκορ βραδιάς (TV / Host)
+const LV_SHORT = ['🔓', '⛓️', '🪢', '🔒'];
+function seriesHTML(s) {
+  const x = s.series; if (!x || !x.games) return '';
+  return `<div class="series">Σκορ βραδιάς (${x.games} ${x.games === 1 ? 'παρτίδα' : 'παρτίδες'}): <b class="sq">💖 Squad ${x.squad}</b> – <b class="bd">${x.bad} Bad Girls 😈</b></div>`;
+}
+function tableHTML(w, mePid) {
+  if (!w || !w.table) return '';
+  return `<table class="score"><thead><tr><th>#</th><th>Παίκτρια</th><th>Ρόλος</th><th>💰</th><th>🗝️</th><th>⛓️</th><th>🏆</th></tr></thead><tbody>
+    ${w.table.map((p, i) => `<tr class="${p.won ? 'won' : ''}${p.pid === mePid ? ' me' : ''}"><td>${i + 1}</td><td>${esc(p.avatar || '')} ${esc(p.name)} <small>${LV_SHORT[p.level] || ''}</small></td>
+      <td>${p.role === 'bad' ? '😈 Bad' : '💖 Squad'}</td><td>${p.points}</td><td>${p.keys}</td><td>${p.penalties}</td><td>${p.wins}</td></tr>`).join('')}
+  </tbody></table><p class="muted small">💰 πόντοι · 🗝️ κλειδιά που κέρδισε · ⛓️ ποινές · 🏆 νίκες βραδιάς</p>`;
+}

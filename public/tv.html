@@ -61,7 +61,7 @@ function render() {
       <div><h2>Σκανάρετε το QR & μπείτε!</h2>
       <p>👠 Dress code: βάλτε μπροστά σας τα παπούτσια/σαγιονάρες σας. Χειροπέδες, σχοινιά & μάσκες στο κέντρο.</p>
       <div class="lobby-how"><b>Πώς παίζεται:</b> 5 γύροι · κρυφοί ρόλοι 💖 Squad vs 😈 Bad Girls · κάθε γύρος: 🃏 προσφορά → 🕶️ σαμποτάζ → ⚡ αντίδραση → 🚨 ψηφοφορία. Ο Host δείχνει τις πλήρεις οδηγίες στην οθόνη.</div>
-      <p class="muted small">🛑 Κάθε κινητό έχει κουμπί STOP · 🚧 Κάθε παίκτρια ορίζει τα όριά της · Χειροπέδες με γρήγορη απασφάλιση, κλειδιά στο τραπέζι · Ψαλίδι ασφαλείας δίπλα · 🪑 Όποια είναι δεμένη στα πόδια μένει καθιστή · Hogtie μόνο σε καναπέ/στρώμα, χαλαρό, με όριο χρόνου, ποτέ τίποτα γύρω από τον λαιμό, ποτέ μόνη της.</p>
+      ${seriesHTML(s)}<p class="muted small">🛑 Κάθε κινητό έχει κουμπί STOP · 🚧 Κάθε παίκτρια ορίζει τα όριά της · Χειροπέδες με γρήγορη απασφάλιση, κλειδιά στο τραπέζι · Ψαλίδι ασφαλείας δίπλα · 🪑 Όποια είναι δεμένη στα πόδια μένει καθιστή · Hogtie μόνο σε καναπέ/στρώμα, χαλαρό, με όριο χρόνου, ποτέ τίποτα γύρω από τον λαιμό, ποτέ μόνη της.</p>
       <div class="board">${s.players.map(p => `<div class="chip${p.connected ? '' : ' off'}">${avatarHTML(p, 44)}<div><b>${esc(p.name)}</b>${p.virtual ? ' 🎭' : ''}<small>${p.connected ? '🟢 Έτοιμη στο Δίκτυο' : '⚪ Εκτός'}</small></div></div>`).join('') || '<p class="muted">Περιμένουμε τις πρώτες παίκτριες…</p>'}</div></div></div>`;
       break;
     case 'offer':
@@ -105,8 +105,8 @@ function render() {
         <div class="tally">${r.tally.map(t => `<div><span>${esc(t.name)}</span><b>${t.votes}</b></div>`).join('')}</div></div>${board()}`; break; }
     case 'end': { const w = s.winner;
       body = `<div class="card big ${w.team === 'bad' ? 'bad' : 'ok'}"><div class="verdict">${w.team === 'bad' ? '😈 ΝΙΚΗΣΑΝ ΟΙ BAD GIRLS' : '💖 ΝΙΚΗΣΕ ΤΟ SQUAD'}</div>
-        <p>${esc(w.reason)}</p><div class="roles">${w.roles.map(x => `<span class="${x.role}">${x.role === 'bad' ? '😈' : '💖'} ${esc(x.name)} · ${x.penalties}⛓️</span>`).join('')}</div>
-        <div class="awards">${w.awards.map(a => `<div>${a.title}<b>${esc(a.name)}</b></div>`).join('')}</div>
+        <p>${esc(w.reason)}</p><div class="awards">${w.awards.map(a => `<div>${a.title}<b>${esc(a.name)}</b></div>`).join('')}</div>
+        ${tableHTML(w)}${seriesHTML(s)}
         <p class="safety">🔓 Λύστε όλα τα δεσίματα τώρα!</p></div>`; break; }
   }
   $('#app').innerHTML = head + `<main class="${entered ? 'enter' : ''}">${body}</main>`
