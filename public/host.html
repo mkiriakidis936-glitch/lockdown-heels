@@ -4,7 +4,8 @@
 <body class="host"><div id="app"></div><div id="flash" class="flash hidden"></div>
 <script src="/socket.io/socket.io.js"></script><script src="/common.js"></script>
 <script>
-const socket = io(); let S = null, showPriv = false, lastFlash = 0, tab = 'game', edit = null, ALBUM = [];
+const socket = io(); let S = null, showPriv = false, lastFlash = 0, tab = 'game', edit = null, ALBUM = [], QS = null, qVer = 0;
+const REACT_NAME = { random: '🎲 Τυχαίο κάθε γύρο', colors: '🎨 Χρωματικός κωδικός', tap: '🟢 Γρήγορο πάτημα', quiz: '❓ Ερώτηση' };
 const K = {};
 const resetKeys = () => { for (const k in K) delete K[k]; };
 function sec(id, key, fn) { const el = document.getElementById(id); if (!el) return; const k = JSON.stringify(key); if (K[id] === k) return; K[id] = k; el.innerHTML = fn(); }
@@ -21,6 +22,8 @@ socket.on('connect', () => {
 socket.on('host', st => {
   S = st; syncClock(st);
   // η τράπουλα του Host μένει και στη συσκευή, για να περνάει σε νέα δωμάτια
+  try { localStorage.setItem('lh_questions', JSON.stringify(st.questions || [])); } catch (e) {}
+  if (QS === null) { QS = JSON.parse(JSON.stringify(st.questions || [])); qVer++; }
   try { localStorage.setItem('lh_deck', JSON.stringify(st.deck.map(c => { const { fail, img, ...rest } = c; return rest; }))); } catch (e) {}
   if (!$('#hbar')) skeleton(); render();
 });
@@ -41,7 +44,7 @@ function bodySkeleton() {
   const b = $('#hbody'); resetKeys();
   if (tab === 'game') b.innerHTML = `<div class="hgrid"><section><div id="hcur"></div><div id="hdeck"></div></section><aside><div id="hlinks"></div><div id="hpriv"></div><div id="hlog"></div></aside></div>`;
   if (tab === 'players') b.innerHTML = `<div class="hwide"><div id="hroster" class="roster"></div></div>`;
-  if (tab === 'cards') b.innerHTML = `<div class="hwide"><div id="hcards"></div></div>`;
+  if (tab === 'cards') b.innerHTML = `<div class="hwide"><div id="hcards"></div><div id="hq"></div></div>`;
   if (tab === 'album') b.innerHTML = `<div class="hwide"><div id="halbum"></div></div>`;
   if (tab === 'settings') b.innerHTML = `<div class="hwide"><div id="hset"></div></div>`;
   b.dataset.tab = tab;
@@ -65,7 +68,10 @@ function curHTML() {
   return h + '</div>';
 }
 function deckPickHTML() {
-  return `<div class="card"><b>🃏 Επόμενη κάρτα</b><select data-hs="card"><option value="">🎲 Τυχαία</option>
+  return `<div class="card"><b>⚡ Επόμενη Αντίδραση</b><select data-hs="nextReact"><option value="">Όπως στις Ρυθμίσεις (${esc(REACT_NAME[S.settings.react])})</option>
+    ${['colors', 'tap', 'quiz'].map(m => `<option value="${m}" ${S.nextReact === m ? 'selected' : ''} ${m === 'quiz' && !S.questions.length ? 'disabled' : ''}>${REACT_NAME[m]}</option>`).join('')}</select>
+    ${!S.questions.length ? '<small class="muted">Για ερωτήσεις, γράψε τες στην καρτέλα Κάρτες.</small>' : ''}</div>
+  <div class="card"><b>🃏 Επόμενη κάρτα</b><select data-hs="card"><option value="">🎲 Τυχαία</option>
     ${S.deck.filter(c => !c.off).map((c, i) => `<option value="${esc(c.id)}" ${S.nextCard === c.id ? 'selected' : ''}>${i + 1}. ${esc(c.t)}${c.final ? ' 🏁' : ''}</option>`).join('')}</select></div>`;
 }
 function privHTML() {
@@ -151,6 +157,19 @@ function readEditor() {
   return c;
 }
 
+// ---------- ΕΡΩΤΗΣΕΙΣ ΑΝΤΙΔΡΑΣΗΣ ----------
+function questionsHTML() {
+  const changed = JSON.stringify(QS) !== JSON.stringify(S.questions);
+  return `<div class="card" style="margin-top:1.4rem"><div class="row"><b style="flex:1">❓ Ερωτήσεις Αντίδρασης · ${S.questions.length}</b>
+    <button data-h="qAdd">➕ Νέα ερώτηση</button><button class="primary" data-h="qSave">💾 Αποθήκευση${changed ? ' *' : ''}</button></div>
+    <small class="muted">Γράψε την ερώτηση, 4 απαντήσεις και διάλεξε τη σωστή (●). Όσες απαντήσουν σωστά πιο γρήγορα παίρνουν Κλειδί.</small></div>
+    <div class="qlist">${QS.map((q, i) => `<div class="card q"><div class="row"><b style="flex:1">${i + 1}.</b><button data-h="qDel" data-i="${i}">🗑️</button></div>
+      <input type="text" data-q="${i}" data-k="q" maxlength="160" placeholder="Ερώτηση" value="${esc(q.q)}">
+      <div class="qa">${[0, 1, 2, 3].map(j => `<label style="border-color:${ANS_HEX[j]}"><input type="radio" name="ok${i}" data-q="${i}" data-k="ok" value="${j}" ${q.ok === j ? 'checked' : ''}>
+        <input type="text" data-q="${i}" data-k="a" data-j="${j}" maxlength="60" placeholder="Απάντηση ${ANS_L[j]}" value="${esc(q.a[j] || '')}"></label>`).join('')}</div></div>`).join('')
+      || '<p class="muted">Καμία ερώτηση ακόμα.</p>'}</div>`;
+}
+
 // ---------- ΑΛΜΠΟΥΜ ----------
 function albumHTML() {
   return `<div class="card"><div class="row"><b style="flex:1">📸 Άλμπουμ βραδιάς · ${ALBUM.length} φωτογραφίες</b>
@@ -169,7 +188,8 @@ function settingsHTML() {
     <label>Γύροι ${sel('rounds', [3, 5, 7], st.rounds, v => v + ' γύροι')}</label>
     <label>Πόντοι στην αρχή ${sel('startPoints', [50, 100, 150, 200], st.startPoints, v => v + ' πόντοι')}</label>
     <label>Πόντοι κάθε νέο γύρο ${sel('income', [0, 10, 20, 30], st.income, v => '+' + v)}</label>
-    <label>Bad Girls ${sel('bad', ['auto', '1', '2'], st.bad, v => v === 'auto' ? 'Αυτόματα (7+ → 2)' : v)}</label></div></div>
+    <label>Bad Girls ${sel('bad', ['auto', '1', '2'], st.bad, v => v === 'auto' ? 'Αυτόματα (7+ → 2)' : v)}</label>
+    <label>Είδος Αντίδρασης ${sel('react', ['random', 'colors', 'tap', 'quiz'], st.react, v => REACT_NAME[v])}</label></div></div>
   <div class="card"><b>⏱️ Χρόνος φάσεων</b><div class="set" style="margin-top:.6rem">
     ${INPUT_PHASES.map(ph => `<label>${DN[ph]}<select data-hs="dur" data-ph="${ph}">${[10, 15, 20, 30, 45, 60, 90].map(v => `<option value="${v}" ${st.dur[ph] === v ? 'selected' : ''}>${v}"</option>`).join('')}</select></label>`).join('')}</div></div>
   <div class="card"><b>⛓️ Hogtie</b><div class="set" style="margin-top:.6rem">
@@ -194,13 +214,13 @@ function render() {
   if ($('#hbody').dataset.tab !== tab) bodySkeleton();
   if (tab === 'game') {
     sec('hcur', [S.phase, S.round, S.card, S.reveal, S.events, S.done, S.total, S.seq, S.winner, S.series], curHTML);
-    sec('hdeck', [S.nextCard, S.deck.map(c => [c.id, c.t, c.off, c.final])], deckPickHTML);
+    sec('hdeck', [S.nextCard, S.nextReact, S.settings.react, S.questions.length, S.deck.map(c => [c.id, c.t, c.off, c.final])], deckPickHTML);
     sec('hlinks', [S.code, S.qr], linksHTML);
     sec('hpriv', [showPriv, S.priv, S.players.map(p => p.level)], privHTML);
     sec('hlog', [S.log], () => `<div class="card"><b>📜 Ιστορικό</b><div class="log">${S.log.map(l => `<div>${esc(l)}</div>`).join('')}</div></div>`);
   }
   if (tab === 'players') sec('hroster', [S.players, S.priv.map(p => p.points), S.settings.hogtie], rosterHTML);
-  if (tab === 'cards') sec('hcards', [S.deck], cardsHTML);
+  if (tab === 'cards') { sec('hcards', [S.deck], cardsHTML); sec('hq', [qVer, S.questions], questionsHTML); }
   if (tab === 'album') sec('halbum', [ALBUM.map(a => a.id), S.showAlbum], albumHTML);
   if (tab === 'settings') sec('hset', [S.settings], settingsHTML);
   sec('hmodal', [edit && { ...edit, _k: Object.keys(CARD_IMGS).length }], editorHTML);
@@ -212,8 +232,8 @@ function render() {
 document.addEventListener('click', e => {
   const b = e.target.closest('[data-h]'); if (!b) return; const h = b.dataset.h;
   if (h === 'create') {
-    let deck = null; try { deck = JSON.parse(localStorage.getItem('lh_deck') || 'null'); } catch (_) {}
-    return socket.emit('host:create', { origin: location.origin, hostKey: localStorage.getItem('lh_key'), deck }, res => {
+    let deck = null, questions = null; try { deck = JSON.parse(localStorage.getItem('lh_deck') || 'null'); questions = JSON.parse(localStorage.getItem('lh_questions') || 'null'); } catch (_) {}
+    return socket.emit('host:create', { origin: location.origin, hostKey: localStorage.getItem('lh_key'), deck, questions }, res => {
       localStorage.setItem('lh_code', res.code); localStorage.setItem('lh_key', res.hostKey); });
   }
   if (h === 'tab') { tab = b.dataset.v; return render(); }
@@ -233,14 +253,29 @@ document.addEventListener('click', e => {
   if (h === 'cardSave') { socket.emit('host', { t: 'deckSave', card: readEditor() }); edit = null; return render(); }
   if (h === 'deckToggle' || h === 'deckDelete') { if (h === 'deckDelete' && !confirm('Διαγραφή κάρτας;')) return; return socket.emit('host', { t: h, id: b.dataset.id }); }
   if (h === 'deckReset') { if (confirm('Επαναφορά της αρχικής τράπουλας; Οι αλλαγές σου θα χαθούν.')) socket.emit('host', { t: 'deckReset' }); return; }
+  // ερωτήσεις
+  if (h === 'qAdd') { QS.push({ q: '', a: ['', '', '', ''], ok: 0 }); qVer++; return render(); }
+  if (h === 'qDel') { QS.splice(Number(b.dataset.i), 1); qVer++; return render(); }
+  if (h === 'qSave') {
+    const bad = QS.findIndex(q => !q.q.trim() || q.a.some(a => !a.trim()));
+    if (bad >= 0) return showFlash(`Η ερώτηση ${bad + 1} δεν είναι πλήρης (ερώτηση + 4 απαντήσεις).`);
+    socket.emit('host', { t: 'questions', questions: QS }); showFlash('💾 Οι ερωτήσεις αποθηκεύτηκαν'); QS = null; return;
+  }
   // άλμπουμ
   if (h === 'albumDel') { if (confirm('Διαγραφή φωτογραφίας;')) socket.emit('host', { t: 'albumDel', id: b.dataset.id }); return; }
   const m = { t: h }; if (b.dataset.s) m.s = Number(b.dataset.s); socket.emit('host', m);
+});
+document.addEventListener('input', e => {
+  const t = e.target; if (t.dataset.q === undefined || !QS) return; const q = QS[+t.dataset.q];
+  if (t.dataset.k === 'q') q.q = t.value; if (t.dataset.k === 'a') q.a[+t.dataset.j] = t.value;
 });
 document.addEventListener('change', e => {
   const t = e.target;
   if (t.dataset.pf) socket.emit('host', { t: 'player', pid: t.dataset.pid, [t.dataset.pf]: t.value });
   if (t.dataset.hs === 'card') socket.emit('host', { t: 'card', id: t.value || null });
+  if (t.dataset.hs === 'nextReact') socket.emit('host', { t: 'nextReact', mode: t.value || null });
+  if (t.dataset.hs === 'react') socket.emit('host', { t: 'settings', react: t.value });
+  if (t.dataset.q !== undefined && t.dataset.k === 'ok') QS[+t.dataset.q].ok = Number(t.value);
   if (t.dataset.hs === 'hogtie') socket.emit('host', { t: 'settings', hogtie: t.checked });
   if (t.dataset.hs === 'dur') socket.emit('host', { t: 'settings', dur: { phase: t.dataset.ph, s: Number(t.value) } });
   else if (['bad', 'rounds', 'startPoints', 'income'].includes(t.dataset.hs)) socket.emit('host', { t: 'settings', [t.dataset.hs]: t.dataset.hs === 'bad' ? t.value : Number(t.value) });

@@ -19,6 +19,7 @@ socket.on('cardImgs', m => { for (const k in CARD_IMGS) delete CARD_IMGS[k]; Obj
 socket.on('me', st => { S = st; me = st.me; syncClock(st); onUpdate(); });
 socket.on('gone', () => { localStorage.removeItem(pidKey()); joined = false; S = null; me = null; showFlash('Αποσυνδέθηκες από το δωμάτιο.'); render(true); });
 setInterval(() => tickTimer(S), 250);
+setInterval(() => { if (S && me && S.phase === 'reaction' && !me.reaction) render(); }, 50);
 
 function join(resume) {
   const data = { code, pid: localStorage.getItem(pidKey()) };
@@ -82,7 +83,12 @@ function sabBody() {
   ${f ? `<div class="form">${f}<button class="primary full" data-a="sabGo">Επιβεβαίωση</button></div>` : ''}`;
 }
 function reactBody() {
-  if (me.reaction) return `<div class="pcard ${me.reaction.ok ? 'ok' : 'bad'}"><div class="ctitle">${me.reaction.ok ? '✅ Σωστό!' : '❌ Λάθος κωδικός'}</div><p>${(me.reaction.ms / 1000).toFixed(2)}s</p></div>`;
+  const R = S.react || { mode: 'colors' };
+  if (me.reaction) return `<div class="pcard ${me.reaction.ok ? 'ok' : 'bad'}"><div class="ctitle">${me.reaction.ok ? '✅ Σωστό!' : me.reaction.early ? '❌ Πάτησες νωρίς!' : R.mode === 'quiz' ? '❌ Λάθος απάντηση' : '❌ Λάθος κωδικός'}</div>${me.reaction.ok ? `<p>${(me.reaction.ms / 1000).toFixed(2)}s</p>` : ''}</div>`;
+  if (R.mode === 'tap') return `<p class="muted small" style="text-align:center">${esc(S.rule || '')}</p>
+    <button class="tapbtn ${goNow(S) ? 'go' : ''}" data-a="tap">${goNow(S) ? 'ΠΑΤΑ!' : 'Περίμενε το πράσινο…'}</button>`;
+  if (R.mode === 'quiz' && R.quiz) return `<div class="pcard"><div class="ctitle">❓ ${esc(R.quiz.q)}</div><p class="muted small">${esc(S.rule || '')}</p></div>
+    <div class="answers">${R.quiz.a.map((a, i) => `<button data-a="answer" data-v="${i}" style="background:${ANS_HEX[i]}"><b>${ANS_L[i]}</b>${esc(a)}</button>`).join('')}</div>`;
   return `<div class="pcard"><div class="ctitle">⚡ Δες τον κωδικό στην TV!</div><p class="muted small">${esc(S.rule || '')}</p></div>
   <div class="dots">${[0, 1, 2, 3].map(i => `<span style="${seqIn[i] ? 'background:' + COLOR_HEX[seqIn[i]] + ';border-style:solid' : ''}"></span>`).join('')}</div>
   <div class="colors">${Object.keys(COLOR_HEX).map(c => `<button data-a="col" data-v="${c}" style="background:${COLOR_HEX[c]}"></button>`).join('')}</div>
@@ -149,7 +155,7 @@ function render(force) {
   const app = $('#app');
   if (!code) { app.innerHTML = codeForm(); lastKey = ''; return; }
   if (!joined || !me) { app.innerHTML = joinForm(); lastKey = ''; return; }
-  const key = JSON.stringify([S.phase, S.round, { ...me, offer: 0, msg: 0 }, S.players, S.reveal, S.events, S.card, S.winner, S.rule, showRole, modal, sab, seqIn]);
+  const key = JSON.stringify([S.phase, S.round, { ...me, offer: 0, msg: 0 }, S.players, S.reveal, S.events, S.card, S.winner, S.rule, S.react, goNow(S), showRole, modal, sab, seqIn]);
   if (!force && key === lastKey) return; lastKey = key;
   const live = me.inMatch && !['lobby', 'end'].includes(S.phase);
   app.innerHTML = `<header class="ptop">${avatarHTML(me, 40)}<div><b>${esc(me.name)}</b><small>${me.inMatch ? `⚡ ${me.points} πόντοι · 🗝️ ${me.keys}` : 'Αναμονή'}</small></div>
@@ -177,6 +183,8 @@ document.addEventListener('click', e => {
     case 'sabGo': return socket.emit('player', { t: 'action', type: sab.type, target: sab.target, target2: sab.target2, mode: sab.mode });
     case 'col': if (seqIn.length < 4) { seqIn.push(v); vib(20); if (seqIn.length === 4) socket.emit('player', { t: 'reaction', seq: seqIn }); } break;
     case 'clr': seqIn = []; break;
+    case 'tap': vib(30); return socket.emit('player', { t: 'reaction', tap: true });
+    case 'answer': vib(30); return socket.emit('player', { t: 'reaction', answer: Number(v) });
     case 'vote': return socket.emit('player', { t: 'vote', target: v });
     case 'openKey': modal = 'key'; break;
     case 'openAbility': modal = 'ability'; break;

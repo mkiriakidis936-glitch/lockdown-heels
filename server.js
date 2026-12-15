@@ -92,6 +92,13 @@ function sanitizeCard(c = {}) {
 const defaultDeck = () => DECK.map(sanitizeCard);
 const cardPublic = (r, c) => c && { id: c.id, t: c.t, cmd: c.cmd, tone: c.tone, img: !!c.img, max: c.max,
   rule: c.rule || null, fail: failText(c), target: r.target, final: !!c.final, pick: c.pick, eff: c.eff, allFw: c.allFw ?? null };
+// Ερωτήσεις για την Αντίδραση: { q, a: [4 απαντήσεις], ok: σωστή (0-3) }
+function sanitizeQuestions(qs) {
+  if (!Array.isArray(qs)) return [];
+  return qs.slice(0, 200).map(x => ({ q: str(x && x.q, 160), a: [0, 1, 2, 3].map(i => str(x && x.a && x.a[i], 60)), ok: clamp(Math.round(x && x.ok), 0, 3) }))
+    .filter(x => x.q && x.a.every(Boolean));
+}
+const REACT_MODES = ['colors', 'tap', 'quiz'];
 function cardImgs(r) { const m = {}; r.deck.forEach(c => { if (c.img) m[c.id] = c.img; }); return m; }
 
 const DONE = { offer: p => p.locked, sabotage: p => !!p.action, reaction: p => !!p.reaction, vote: p => !!p.vote };
@@ -116,14 +123,15 @@ function freshStats() {
 function makeCode() { const L = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789'; let c; do { c = Array.from({ length: 4 }, () => rand(L)).join(''); } while (rooms[c]); return c; }
 function validPhoto(s) { return typeof s === 'string' && s.length < 150000 && /^data:image\/(jpeg|png|webp);base64,[A-Za-z0-9+/=]+$/.test(s) ? s : null; }
 
-async function createRoom(origin, hostKey, deck) {
+async function createRoom(origin, hostKey, deck, questions) {
   const o = typeof origin === 'string' && /^https?:\/\/[^\s"'<>]+$/.test(origin) ? origin.replace(/\/$/, '') : '';
   const code = makeCode();
   const joinUrl = `${o}/play?room=${code}`;
   const qr = await QRCode.toDataURL(joinUrl, { margin: 1, width: 480 });
   const r = { code, origin: o, hostKey, joinUrl, qr, phase: 'lobby', round: 0, step: 0, endsAt: 0, paused: false, pausedLeft: null,
     flash: null, showRules: false, players: {}, order: [], card: null, nextCard: null, used: [], target: 0, reveal: null, events: [],
-    log: [], seq: null, reactStart: 0, settings: { hogtie: true, bad: 'auto', rounds: 5, startPoints: 100, income: 20, dur: { ...DUR } }, winner: null, rescue: null,
+    log: [], seq: null, reactStart: 0, settings: { hogtie: true, bad: 'auto', rounds: 5, startPoints: 100, income: 20, dur: { ...DUR }, react: 'random' }, winner: null, rescue: null,
+    reactMode: 'colors', goAt: 0, quiz: null, nextReact: null, questions: sanitizeQuestions(questions), usedQ: [],
     deck: Array.isArray(deck) && deck.length ? deck.slice(0, 80).map(sanitizeCard) : defaultDeck(), album: [], showAlbum: false,
     lastVotes: {}, totalVotes: {}, series: { squad: 0, bad: 0, games: 0 }, touched: Date.now() };
   rooms[code] = r;
@@ -288,7 +296,20 @@ function endSabotage(r) {
   r.events = ev; log(r, `Σαμποτάζ: ${ev.join(' | ')}`); r.phase = 'sabotage_r';
 }
 
-function startReaction(r) { r.seq = Array.from({ length: 4 }, () => rand(COLORS)); r.reactStart = Date.now(); active(r).forEach(p => { p.reaction = null; }); begin(r, 'reaction'); r.reactStart = Date.now(); }
+function pickReactMode(r) {
+  const want = r.nextReact || r.settings.react || 'random'; r.nextReact = null;
+  const ok = REACT_MODES.filter(m => m !== 'quiz' || r.questions.length);
+  return ok.includes(want) ? want : rand(ok);
+}
+function startReaction(r) {
+  r.reactMode = pickReactMode(r);
+  r.seq = Array.from({ length: 4 }, () => rand(COLORS)); r.quiz = null; r.goAt = 0;
+  if (r.reactMode === 'quiz') {
+    let pool = r.questions.map((_, i) => i).filter(i => !r.usedQ.includes(i)); if (!pool.length) { r.usedQ = []; pool = r.questions.map((_, i) => i); }
+    const i = rand(pool); r.usedQ.push(i); r.quiz = r.questions[i];
+  }
+  r.reactStart = Date.now(); active(r).forEach(p => { p.reaction = null; }); begin(r, 'reaction'); r.reactStart = Date.now();
+  if (r.reactMode === 'tap') r.goAt = Date.now() + 2500 + Math.floor(Math.random() * Math.min(5000, Math.max(1000, r.endsAt - Date.now() - 6000))); }
 function endReaction(r) {
   const ps = active(r);
   const ok = ps.filter(p => p.reaction && p.reaction.ok).sort((a, b) => a.reaction.ms - b.reaction.ms);
@@ -296,7 +317,7 @@ function endReaction(r) {
   winners.forEach(p => { p.keys++; p.keysEarned++; notify(p, '🗝️ Κέρδισες Κλειδί Απελευθέρωσης!'); });
   if (r.card.bonusKey && winners[0]) { winners[0].keys++; winners[0].keysEarned++; }
   const extra = [];
-  if (r.card.wrongCuffs) ps.filter(p => p.reaction && !p.reaction.ok).forEach(p => { raise(r, p, 1); extra.push(`${p.name}: λάθος κωδικός → χειροπέδες`); });
+  if (r.card.wrongCuffs) ps.filter(p => p.reaction && !p.reaction.ok).forEach(p => { raise(r, p, 1); extra.push(`${p.name}: ${r.reactMode === 'tap' ? 'πάτησε νωρίς' : 'λάθος απάντηση'} → χειροπέδες`); });
   if (r.rescue) {
     const v = r.players[r.rescue]; const others = ps.filter(p => p !== v);
     if (v && v.level === 3 && others.length && ok.filter(p => p !== v).length >= Math.ceil(others.length / 2)) {
@@ -304,7 +325,7 @@ function endReaction(r) {
     }
     r.rescue = null;
   }
-  r.reveal = { type: 'reaction', winners: winners.map(p => ({ pid: p.pid, name: p.name, ms: p.reaction.ms })), extra };
+  r.reveal = { type: 'reaction', mode: r.reactMode, answer: r.quiz ? r.quiz.a[r.quiz.ok] : null, winners: winners.map(p => ({ pid: p.pid, name: p.name, ms: p.reaction.ms })), extra };
   log(r, `Αντίδραση → Κλειδιά: ${winners.map(w => w.name).join(', ') || 'καμία'}`);
   r.phase = 'reaction_r';
 }
@@ -413,6 +434,7 @@ function common(r) {
     card: cardPublic(r, r.card), showAlbum: r.showAlbum && r.album.length > 0,
     done: f ? ps.filter(f).length : 0, total: ps.length, reveal: r.reveal, events: r.events,
     rule: r.phase === 'reaction' ? reactionRule(r) : null,
+    react: r.phase === 'reaction' ? { mode: r.reactMode, goAt: r.goAt, quiz: r.quiz && { q: r.quiz.q, a: r.quiz.a } } : null,
     rescue: r.rescue && r.players[r.rescue] ? r.players[r.rescue].name : null,
     winner: r.phase === 'end' ? r.winner : null, series: r.series,
     players: list(r).map(p => ({ pid: p.pid, name: p.name, avatar: p.avatar, connected: p.connected, inMatch: p.inMatch,
@@ -432,7 +454,7 @@ function sync(r) {
   const c = common(r);
   io.to(r.code + ':tv').emit('tv', { ...c, qr: r.qr, seq: r.phase === 'reaction' ? r.seq : null });
   io.to(r.code + ':host').emit('host', { ...c, qr: r.qr, seq: r.phase === 'reaction' ? r.seq : null, log: r.log, nextCard: r.nextCard,
-    deck: r.deck.map(c => ({ ...c, img: !!c.img, fail: failText(c) })), album: r.album.map(a => ({ id: a.id, by: a.by, at: a.at })), PICKS: Object.fromEntries(Object.entries(PICKS).map(([k, v]) => [k, v[0]])),
+    deck: r.deck.map(c => ({ ...c, img: !!c.img, fail: failText(c) })), album: r.album.map(a => ({ id: a.id, by: a.by, at: a.at })), questions: r.questions, nextReact: r.nextReact, PICKS: Object.fromEntries(Object.entries(PICKS).map(([k, v]) => [k, v[0]])),
     priv: list(r).map(p => ({ pid: p.pid, name: p.name, role: p.role, ability: p.ability ? ABILITIES[p.ability].name : null,
       abilityUsed: p.abilityUsed, points: p.points, offer: p.offer, locked: p.locked, jammed: p.jammed,
       action: p.action && p.action.type, vote: p.vote && r.players[p.vote] ? r.players[p.vote].name : null })) });
@@ -463,6 +485,8 @@ function hostAction(r, m) {
     case 'deckReset': r.deck = defaultDeck(); io.to(r.code).emit('cardImgs', cardImgs(r)); break;
     case 'deckImport': if (Array.isArray(m.deck) && m.deck.length) { r.deck = m.deck.slice(0, 80).map(sanitizeCard); io.to(r.code).emit('cardImgs', cardImgs(r)); } break;
     case 'shot': addShot(r, 'Host', m.img); break;
+    case 'questions': r.questions = sanitizeQuestions(m.questions); r.usedQ = []; break;
+    case 'nextReact': r.nextReact = REACT_MODES.includes(m.mode) ? m.mode : null; break;
     case 'albumDel': r.album = r.album.filter(a => a.id !== m.id); io.to(r.code + ':tv').to(r.code + ':host').emit('album', r.album); break;
     case 'albumShow': r.showAlbum = !r.showAlbum && r.album.length > 0; break;
     case 'player': {
@@ -484,6 +508,7 @@ function hostAction(r, m) {
       if ([3, 5, 7].includes(Number(m.rounds))) r.settings.rounds = Math.max(Number(m.rounds), INPUT.includes(r.phase) || r.phase.endsWith('_r') ? r.round : 0);
       if ([50, 100, 150, 200].includes(Number(m.startPoints))) r.settings.startPoints = Number(m.startPoints);
       if ([0, 10, 20, 30].includes(Number(m.income))) r.settings.income = Number(m.income);
+      if (['random', ...REACT_MODES].includes(m.react)) r.settings.react = m.react;
       if (m.dur && INPUT.includes(m.dur.phase) && [10, 15, 20, 30, 45, 60, 90].includes(Number(m.dur.s))) r.settings.dur[m.dur.phase] = Number(m.dur.s);
       break;
   }
@@ -510,8 +535,11 @@ function playerAction(r, p, m) {
     }
     case 'reaction': {
       if (r.phase !== 'reaction' || !p.inMatch || p.reaction) return;
+      const now = Date.now();
+      if (r.reactMode === 'tap') { p.reaction = now < r.goAt ? { ok: false, early: true, ms: 0 } : { ok: true, ms: now - r.goAt }; break; }
+      if (r.reactMode === 'quiz') { const i = Number(m.answer); p.reaction = { ok: !!r.quiz && i === r.quiz.ok, ms: now - r.reactStart, answer: i }; break; }
       const ok = Array.isArray(m.seq) && m.seq.length === 4 && m.seq.every((c, i) => c === r.seq[i]);
-      p.reaction = { ok, ms: Date.now() - r.reactStart };
+      p.reaction = { ok, ms: now - r.reactStart };
       break;
     }
     case 'vote': {
@@ -568,7 +596,7 @@ io.on('connection', socket => {
 
   socket.on('host:create', async (m = {}, cb = () => {}) => {
     const key = typeof m.hostKey === 'string' && m.hostKey.length > 10 ? m.hostKey : crypto.randomUUID();
-    const r = await createRoom(m.origin, key, m.deck);
+    const r = await createRoom(m.origin, key, m.deck, m.questions);
     attachHost(socket, r); cb({ ok: true, code: r.code, hostKey: key }); sync(r);
   });
   socket.on('host:resume', (m = {}, cb = () => {}) => {
@@ -578,7 +606,7 @@ io.on('connection', socket => {
   socket.on('host', (m = {}) => { const r = cur(); if (!r || socket.data.kind !== 'host') return; hostAction(r, m); sync(r); });
   socket.on('host:reset', async () => {
     const r = cur(); if (!r || socket.data.kind !== 'host') return;
-    const nr = await createRoom(r.origin, r.hostKey, r.deck);
+    const nr = await createRoom(r.origin, r.hostKey, r.deck, r.questions);
     io.to(r.code + ':tv').emit('moved', nr.code);
     list(r).forEach(p => { if (p.sid) io.to(p.sid).emit('gone'); });
     io.in(r.code).socketsLeave([r.code, r.code + ':tv', r.code + ':host']);
@@ -651,7 +679,8 @@ function loadRooms() {
       r.series = r.series || { squad: 0, bad: 0, games: 0 };
       r.album = []; r.showAlbum = false;
       if (!Array.isArray(r.deck) || !r.deck.length) r.deck = defaultDeck();
-      r.settings = { rounds: 5, startPoints: 100, income: INCOME, ...r.settings, dur: { ...DUR, ...(r.settings && r.settings.dur) } };
+      if (!Array.isArray(r.questions)) r.questions = []; if (!Array.isArray(r.usedQ)) r.usedQ = []; r.reactMode = r.reactMode || 'colors';
+      r.settings = { rounds: 5, startPoints: 100, income: INCOME, react: 'random', ...r.settings, dur: { ...DUR, ...(r.settings && r.settings.dur) } };
       if (r.card && !r.card.id) r.card = r.deck[0];
       if (typeof r.nextCard === 'number') r.nextCard = null;
       flash(r, '🔌 Ο server ξεκίνησε ξανά. Το παιχνίδι συνεχίζει από εκεί που ήταν.');

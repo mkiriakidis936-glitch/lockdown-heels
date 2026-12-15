@@ -141,3 +141,8 @@ function shrinkImage(file, max, quality = 0.8, square = false) {
     img.onerror = fail; img.src = URL.createObjectURL(file);
   });
 }
+
+// ---------- ΑΝΤΙΔΡΑΣΗ ----------
+const ANS_HEX = ['#ff3b6b', '#3b8bff', '#2fd38a', '#ffb43b'];
+const ANS_L = ['A', 'B', 'Γ', 'Δ'];
+const goNow = st => !!(st && st.react && st.react.goAt && Date.now() + clockOffset >= st.react.goAt);

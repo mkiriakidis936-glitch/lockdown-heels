@@ -28,7 +28,9 @@ socket.on('connect', () => socket.emit('tv:join', { code }, res => {
 }));
 socket.on('moved', c => location.href = '/tv?room=' + c);
 socket.on('photos', m => { Object.assign(PHOTOS, m); if (S) render(); });
-let ALBUM = [], slideI = 0;
+let ALBUM = [], slideI = 0, goShown = false;
+// γρήγορο πάτημα: η TV γίνεται πράσινη την ώρα που λέει ο server
+setInterval(() => { if (S && S.phase === 'reaction' && goNow(S) !== goShown) { render(); SFX.play('ping'); } }, 50);
 socket.on('cardImgs', m => { for (const k in CARD_IMGS) delete CARD_IMGS[k]; Object.assign(CARD_IMGS, m); if (S) render(); });
 socket.on('album', a => { ALBUM = a || []; if (S) render(); });
 setInterval(() => { if (S && S.showAlbum && ALBUM.length) { slideI = (slideI + 1) % ALBUM.length; render(); } }, 5000);
@@ -56,6 +58,7 @@ function render() {
   const head = `<header class="top"><div class="logo sm">LOCKDOWN <span>&amp;</span> HEELS</div>
     <div class="ph">${s.round ? `Γύρος ${s.round}/${s.settings.rounds} · ` : ''}${PHASE_NAME[s.phase]}</div>${soundBtn()}<div id="timer" class="timer"></div></header>`;
   const key = s.phase + '|' + s.round, entered = key !== prevKey;
+  goShown = goNow(s);
   if (entered && prevKey) SFX.play(phaseSound(s));
   prevKey = key;
   switch (s.phase) {
@@ -84,14 +87,16 @@ function render() {
     case 'sabotage_r':
       body = `<div class="card"><div class="ctitle">📣 Δημόσια Εφέ</div><ul class="events">${s.events.map(e => `<li>${esc(e)}</li>`).join('')}</ul><p class="muted">Εκτελέστε τις αλλαγές στο δωμάτιο!</p></div>${board()}`;
       break;
-    case 'reaction':
-      body = `<div class="card big"><div class="ctitle">⚡ Πατήστε αυτόν τον κωδικό στο κινητό!</div>
-        <div class="seq">${(s.seq || []).map(c => `<span style="background:${COLOR_HEX[c]}"></span>`).join('')}</div>
+    case 'reaction': { const R = s.react || { mode: 'colors' }; let game;
+      if (R.mode === 'tap') game = goNow(s) ? `<div class="tapgo go">ΠΑΤΗΣΤΕ ΤΩΡΑ!</div>` : `<div class="tapgo">ΠΕΡΙΜΕΝΕΤΕ…<small>Όποια πατήσει πριν γίνει πράσινο, χάνει</small></div>`;
+      else if (R.mode === 'quiz' && R.quiz) game = `<div class="ctitle">❓ ${esc(R.quiz.q)}</div><div class="answers">${R.quiz.a.map((a, i) => `<div style="background:${ANS_HEX[i]}"><b>${ANS_L[i]}</b>${esc(a)}</div>`).join('')}</div>`;
+      else game = `<div class="ctitle">⚡ Πατήστε αυτόν τον κωδικό στο κινητό!</div><div class="seq">${(s.seq || []).map(c => `<span style="background:${COLOR_HEX[c]}"></span>`).join('')}</div>`;
+      body = `<div class="card big">${game}
         <p class="rule">${esc(s.rule || '')}</p>${s.rescue ? `<p class="rescue">🛟 Αν οι μισές βρουν τον κωδικό, η ${esc(s.rescue)} λύνεται!</p>` : ''}
         <p>${s.done}/${s.total} απάντησαν</p></div>`;
-      break;
+      break; }
     case 'reaction_r': { const r = s.reveal;
-      body = `<div class="card big"><div class="ctitle">🗝️ Κλειδιά Απελευθέρωσης</div>
+      body = `<div class="card big"><div class="ctitle">🗝️ Κλειδιά Απελευθέρωσης</div>${r.answer ? `<p>✅ Σωστή απάντηση: <b>${esc(r.answer)}</b></p>` : ''}
         ${r.winners.length ? r.winners.map((w, i) => `<div class="winner">${i + 1}. ${avatarHTML(s.players.find(p => p.pid === w.pid) || w, 70)} ${esc(w.name)} <small class="muted">${(w.ms / 1000).toFixed(2)}s</small></div>`).join('') : '<p>Καμία σωστή απάντηση!</p>'}
         ${r.extra.map(e => `<p>${esc(e)}</p>`).join('')}</div>${board()}`; break; }
     case 'vote':
