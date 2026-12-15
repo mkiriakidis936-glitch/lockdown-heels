@@ -257,3 +257,18 @@ table.score tr.me td{outline:1px solid var(--gold)}
 .card.q{margin:0;display:grid;gap:.5rem}
 .qa{display:grid;grid-template-columns:1fr 1fr;gap:.4rem}
 .qa label{display:flex;gap:.4rem;align-items:center;border-left:4px solid;padding-left:.4rem;border-radius:6px}
+
+/* Οθόνες εισαγωγής & αγωνία */
+.splash{position:fixed;inset:0;z-index:57;display:grid;place-content:center;justify-items:center;gap:.6rem;text-align:center;
+  background:radial-gradient(60% 60% at 50% 45%,rgba(255,79,160,.45),rgba(18,5,26,.94));backdrop-filter:blur(18px);-webkit-backdrop-filter:blur(18px);animation:fadein .35s both}
+.splash b{font-size:7rem;font-weight:900;letter-spacing:-.03em;line-height:1;animation:zoomin .6s cubic-bezier(.2,1.4,.4,1) both;
+  background:linear-gradient(90deg,#fff,#ffd1ea 50%,var(--gold));-webkit-background-clip:text;background-clip:text;color:transparent}
+.splash small{font-size:1.6rem;color:var(--gold);font-weight:700;animation:fadeup .5s .1s both}
+.splash p{font-size:1.8rem;margin:0;color:rgba(255,255,255,.85);animation:fadeup .5s .25s both}
+.drumroll{font-size:7rem;animation:pulse .23s infinite alternate}
+@keyframes fadein{from{opacity:0}to{opacity:1}}
+@keyframes zoomin{from{transform:scale(.4);opacity:0}to{transform:none;opacity:1}}
+.donow{margin:.7rem 0;padding:.8rem 1rem;border-radius:20px;font-weight:700;background:linear-gradient(135deg,rgba(255,79,160,.35),rgba(181,107,255,.3));
+  border:1px solid rgba(255,255,255,.3);box-shadow:var(--hi)}
+.waitfor{color:var(--muted);margin:.5rem 0}.waitfor b{color:#fff}
+.tv .waitfor{font-size:1.2rem}

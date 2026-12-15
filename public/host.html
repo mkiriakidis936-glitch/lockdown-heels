@@ -185,6 +185,7 @@ function settingsHTML() {
   const st = S.settings, sel = (key, vals, cur, fmt) => `<select data-hs="${key}">${vals.map(v => `<option value="${v}" ${String(v) === String(cur) ? 'selected' : ''}>${fmt(v)}</option>`).join('')}</select>`;
   const DN = { offer: '🃏 Προσφορά', sabotage: '🕶️ Σαμποτάζ', reaction: '⚡ Αντίδραση', vote: '🚨 Ψηφοφορία' };
   return `<div class="card"><b>🎲 Παρτίδα</b><div class="set" style="margin-top:.6rem">
+    <label class="chk"><input type="checkbox" data-hs="auto" ${st.auto !== false ? 'checked' : ''}> Αυτόματη ροή (τα αποτελέσματα προχωράνε μόνα τους)</label>
     <label>Γύροι ${sel('rounds', [3, 5, 7], st.rounds, v => v + ' γύροι')}</label>
     <label>Πόντοι στην αρχή ${sel('startPoints', [50, 100, 150, 200], st.startPoints, v => v + ' πόντοι')}</label>
     <label>Πόντοι κάθε νέο γύρο ${sel('income', [0, 10, 20, 30], st.income, v => '+' + v)}</label>
@@ -277,6 +278,7 @@ document.addEventListener('change', e => {
   if (t.dataset.hs === 'react') socket.emit('host', { t: 'settings', react: t.value });
   if (t.dataset.q !== undefined && t.dataset.k === 'ok') QS[+t.dataset.q].ok = Number(t.value);
   if (t.dataset.hs === 'hogtie') socket.emit('host', { t: 'settings', hogtie: t.checked });
+  if (t.dataset.hs === 'auto') socket.emit('host', { t: 'settings', auto: t.checked });
   if (t.dataset.hs === 'dur') socket.emit('host', { t: 'settings', dur: { phase: t.dataset.ph, s: Number(t.value) } });
   else if (['bad', 'rounds', 'startPoints', 'income'].includes(t.dataset.hs)) socket.emit('host', { t: 'settings', [t.dataset.hs]: t.dataset.hs === 'bad' ? t.value : Number(t.value) });
   if (t.id === 'e_img' && t.files[0]) shrinkImage(t.files[0], 1200, 0.8).then(d => { Object.assign(edit, readEditor(), { newImg: d, dropImg: false }); render(); });

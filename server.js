@@ -21,6 +21,9 @@ const FOOTWEAR = ['Κανονικά Παπούτσια', 'Γόβες / Τακο�
 const CUFF_MODES = ['Μπροστά', 'Πίσω', 'Με Συμπαίκτρια'];
 const DUR = { offer: 30, sabotage: 20, reaction: 20, vote: 30 };
 const INPUT = Object.keys(DUR);
+// Αυτόματη ροή: πόσα δευτερόλεπτα μένει κάθε οθόνη αποτελεσμάτων πριν προχωρήσει μόνη της
+const RESULT_S = { offer_r: 10, sabotage_r: 8, reaction_r: 8, vote_r: 12 };
+const RESULTS = Object.keys(RESULT_S);
 const COLORS = ['red', 'blue', 'green', 'yellow'];
 const ABILITIES = {
   masterKey: { name: 'Κρυφό Κλειδί (Master Key)', desc: 'Απελευθερώνεις αμέσως εσένα ή μια φίλη από χειροπέδες, σχοινί ή Hogtie.' },
@@ -130,7 +133,7 @@ async function createRoom(origin, hostKey, deck, questions) {
   const qr = await QRCode.toDataURL(joinUrl, { margin: 1, width: 480 });
   const r = { code, origin: o, hostKey, joinUrl, qr, phase: 'lobby', round: 0, step: 0, endsAt: 0, paused: false, pausedLeft: null,
     flash: null, showRules: false, players: {}, order: [], card: null, nextCard: null, used: [], target: 0, reveal: null, events: [],
-    log: [], seq: null, reactStart: 0, settings: { hogtie: true, bad: 'auto', rounds: 5, startPoints: 100, income: 20, dur: { ...DUR }, react: 'random' }, winner: null, rescue: null,
+    log: [], seq: null, reactStart: 0, settings: { hogtie: true, bad: 'auto', rounds: 5, startPoints: 100, income: 20, dur: { ...DUR }, react: 'random', auto: true }, winner: null, rescue: null,
     reactMode: 'colors', goAt: 0, quiz: null, nextReact: null, questions: sanitizeQuestions(questions), usedQ: [],
     deck: Array.isArray(deck) && deck.length ? deck.slice(0, 80).map(sanitizeCard) : defaultDeck(), album: [], showAlbum: false,
     lastVotes: {}, totalVotes: {}, series: { squad: 0, bad: 0, games: 0 }, touched: Date.now() };
@@ -154,7 +157,7 @@ function setLevel(r, p, lvl, extra = {}) {
 const raise = (r, p, min, extra) => setLevel(r, p, Math.max(p.level, min), extra);
 
 function pause(r) { if (r.paused) return; r.paused = true; r.pausedLeft = Math.max(0, (r.endsAt || 0) - Date.now()); }
-function resume(r) { if (!r.paused) return; r.paused = false; if (INPUT.includes(r.phase)) r.endsAt = Date.now() + Math.max(1000, r.pausedLeft || 0); r.pausedLeft = null; }
+function resume(r) { if (!r.paused) return; r.paused = false; if (INPUT.includes(r.phase) || (RESULTS.includes(r.phase) && r.pausedLeft)) r.endsAt = Date.now() + Math.max(1000, r.pausedLeft || 0); r.pausedLeft = null; }
 
 function expireHogties(r) {
   active(r).forEach(p => {
@@ -396,6 +399,7 @@ function endPhase(r) {
   if (!f) return;
   r.paused = false; r.pausedLeft = null; r.endsAt = 0;
   f(r); checkLockdown(r);
+  if (r.settings.auto !== false && RESULTS.includes(r.phase)) r.endsAt = Date.now() + RESULT_S[r.phase] * 1000;
 }
 const INCOME = 20, MAX_POINTS = 200;
 function payIncome(r) {
@@ -432,7 +436,7 @@ function common(r) {
     code: r.code, joinUrl: r.joinUrl, phase: r.phase, round: r.round, now: Date.now(), endsAt: r.endsAt,
     paused: r.paused, pausedLeft: r.pausedLeft, showRules: r.showRules, flash: r.flash, settings: r.settings, LEVELS, FOOTWEAR, CUFF_MODES,
     card: cardPublic(r, r.card), showAlbum: r.showAlbum && r.album.length > 0,
-    done: f ? ps.filter(f).length : 0, total: ps.length, reveal: r.reveal, events: r.events,
+    done: f ? ps.filter(f).length : 0, waiting: f ? ps.filter(p => p.connected && !f(p)).map(p => p.name) : [], total: ps.length, reveal: r.reveal, events: r.events,
     rule: r.phase === 'reaction' ? reactionRule(r) : null,
     react: r.phase === 'reaction' ? { mode: r.reactMode, goAt: r.goAt, quiz: r.quiz && { q: r.quiz.q, a: r.quiz.a } } : null,
     rescue: r.rescue && r.players[r.rescue] ? r.players[r.rescue].name : null,
@@ -509,6 +513,7 @@ function hostAction(r, m) {
       if ([50, 100, 150, 200].includes(Number(m.startPoints))) r.settings.startPoints = Number(m.startPoints);
       if ([0, 10, 20, 30].includes(Number(m.income))) r.settings.income = Number(m.income);
       if (['random', ...REACT_MODES].includes(m.react)) r.settings.react = m.react;
+      if (m.auto !== undefined) { r.settings.auto = !!m.auto; if (RESULTS.includes(r.phase)) r.endsAt = r.settings.auto ? Date.now() + RESULT_S[r.phase] * 1000 : 0; }
       if (m.dur && INPUT.includes(m.dur.phase) && [10, 15, 20, 30, 45, 60, 90].includes(Number(m.dur.s))) r.settings.dur[m.dur.phase] = Number(m.dur.s);
       break;
   }
@@ -680,7 +685,7 @@ function loadRooms() {
       r.album = []; r.showAlbum = false;
       if (!Array.isArray(r.deck) || !r.deck.length) r.deck = defaultDeck();
       if (!Array.isArray(r.questions)) r.questions = []; if (!Array.isArray(r.usedQ)) r.usedQ = []; r.reactMode = r.reactMode || 'colors';
-      r.settings = { rounds: 5, startPoints: 100, income: INCOME, react: 'random', ...r.settings, dur: { ...DUR, ...(r.settings && r.settings.dur) } };
+      r.settings = { rounds: 5, startPoints: 100, income: INCOME, react: 'random', auto: true, ...r.settings, dur: { ...DUR, ...(r.settings && r.settings.dur) } };
       if (r.card && !r.card.id) r.card = r.deck[0];
       if (typeof r.nextCard === 'number') r.nextCard = null;
       flash(r, '🔌 Ο server ξεκίνησε ξανά. Το παιχνίδι συνεχίζει από εκεί που ήταν.');
@@ -697,6 +702,7 @@ setInterval(() => {
   const now = Date.now();
   for (const r of Object.values(rooms)) {
     if (INPUT.includes(r.phase) && !r.paused && r.endsAt && now >= r.endsAt) { endPhase(r); sync(r); }
+    else if (RESULTS.includes(r.phase) && r.settings.auto !== false && !r.paused && r.endsAt && now >= r.endsAt) { r.endsAt = 0; advance(r); sync(r); }
     if (now - r.touched > 12 * 3600 * 1000) delete rooms[r.code];
   }
 }, 250);

@@ -20,7 +20,7 @@ function mmss(ms) { const s = Math.max(0, Math.ceil(ms / 1000)); return Math.flo
 function tickTimer(st) {
   document.querySelectorAll('[data-until]').forEach(el => { el.textContent = mmss(+el.dataset.until - (Date.now() + clockOffset)); });
   const t = $('#timer'); if (!t || !st) return;
-  if (!INPUT_PHASES.includes(st.phase)) { t.textContent = ''; return; }
+  if (!INPUT_PHASES.includes(st.phase)) { t.textContent = st.endsAt && /_r$/.test(st.phase) ? '⏭ ' + secsLeft(st) : ''; t.classList.remove('hot'); return; }
   const s = secsLeft(st); t.textContent = (st.paused ? '⏸ ' : '') + s; t.classList.toggle('hot', s <= 5 && !st.paused);
 }
 function avatarHTML(p, size = 48) {
@@ -79,6 +79,7 @@ const SFX = (() => {
     key: () => seq([[1319, 0, 0.1], [1760, 0.1, 0.3]], 'sine', 0.25),
     reveal: () => seq([[196, 0, 0.15], [196, 0.2, 0.15], [262, 0.4, 0.6]], 'sawtooth', 0.12),
     ping: () => tone(880, 0, 0.18, 'sine', 0.15),
+    drum: () => { for (let i = 0; i < 26; i++) tone(i % 2 ? 110 : 95, i * 0.115, 0.09, 'triangle', 0.18 + i * 0.006); },
     win: () => seq([[523, 0, 0.15], [659, 0.15, 0.15], [784, 0.3, 0.15], [1047, 0.45, 0.15], [784, 0.6, 0.15], [1047, 0.75, 0.7]], 'triangle', 0.22),
   };
   // Οι browsers ανοίγουν τον ήχο μόνο μετά από πάτημα: ξεκλείδωμα στο πρώτο click
@@ -146,3 +147,7 @@ function shrinkImage(file, max, quality = 0.8, square = false) {
 const ANS_HEX = ['#ff3b6b', '#3b8bff', '#2fd38a', '#ffb43b'];
 const ANS_L = ['A', 'B', 'Γ', 'Δ'];
 const goNow = st => !!(st && st.react && st.react.goAt && Date.now() + clockOffset >= st.react.goAt);
+
+// Τι κάνω τώρα / ποιες περιμένουμε
+const doNow = t => `<div class="donow">👉 ${t}</div>`;
+const waitHTML = st => st && st.waiting ? `<p class="waitfor">${st.waiting.length ? `⏳ Περιμένουμε: <b>${st.waiting.map(esc).join(', ')}</b>` : '✅ Όλες έτοιμες!'}</p>` : '';

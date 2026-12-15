@@ -64,7 +64,7 @@ const cardBox = () => cardHTML(S.card, 'md');
 const face = (pid, size) => { const p = S.players.find(x => x.pid === pid); return p ? avatarHTML(p, size) : ''; };
 
 function sabBody() {
-  if (me.action) return `<div class="pcard"><div class="ctitle">✅ Η κίνησή σου καταχωρήθηκε</div>${me.spy ? `<p class="spy">${esc(me.spy)}</p>` : '<p class="muted">Περίμενε τη λήξη του χρόνου… (το σκανάρισμα βγαίνει στο τέλος)</p>'}</div>`;
+  if (me.action) return `<div class="pcard"><div class="ctitle">✅ Η κίνησή σου καταχωρήθηκε</div>${me.spy ? `<p class="spy">${esc(me.spy)}</p>` : '<p class="muted">Το σκανάρισμα βγαίνει στο τέλος της φάσης.</p>'}${waitHTML(S)}</div>`;
   const all = S.players.filter(p => p.inMatch); let f = '';
   if (sab.type === 'cuff') f = `<label>Στόχος<select data-f="target">${opts(others(), sab.target)}</select></label>
     <label>Θέση<select data-f="mode"><option ${sab.mode === 'Μπροστά' ? 'selected' : ''}>Μπροστά</option><option ${sab.mode === 'Πίσω' ? 'selected' : ''}>Πίσω</option></select></label>`;
@@ -77,14 +77,14 @@ function sabBody() {
   const LABEL = { cuff: '🔗 ΧΕΙΡΟΠΕΔΕΣ', protect: '🛡️ ΠΡΟΣΤΑΣΙΑ', swap: '👡 ΑΝΤΑΛΛΑΓΗ', spy: '🔍 ΣΚΑΝΑΡΙΣΜΑ' };
   const slot1 = me.moves.includes('cuff') ? 'cuff' : me.moves.includes('protect') ? 'protect' : null;
   const btn = t => t && me.moves.includes(t) ? `<button data-a="sabType" data-v="${t}" class="${sab.type === t ? 'on' : ''}">${LABEL[t]}</button>` : '<button disabled>—</button>';
-  return `<div class="pcard"><div class="ctitle">🕶️ Κρυφό Σαμποτάζ</div><p class="muted small">Μία κίνηση ανά γύρο. Κανείς δεν βλέπει ποια την έκανε. Κράτα την οθόνη κρυφή!</p></div>
+  return `${doNow('Διάλεξε ΜΙΑ κρυφή κίνηση και πάτα «Επιβεβαίωση»')}<div class="pcard"><div class="ctitle">🕶️ Κρυφό Σαμποτάζ</div><p class="muted small">Μία κίνηση ανά γύρο. Κανείς δεν βλέπει ποια την έκανε. Κράτα την οθόνη κρυφή!</p></div>
   <div class="acts">${btn(slot1)}${btn('swap')}${btn('spy')}
   <button data-a="sabType" data-v="wait">⏳ Αναμονή</button></div>
   ${f ? `<div class="form">${f}<button class="primary full" data-a="sabGo">Επιβεβαίωση</button></div>` : ''}`;
 }
 function reactBody() {
   const R = S.react || { mode: 'colors' };
-  if (me.reaction) return `<div class="pcard ${me.reaction.ok ? 'ok' : 'bad'}"><div class="ctitle">${me.reaction.ok ? '✅ Σωστό!' : me.reaction.early ? '❌ Πάτησες νωρίς!' : R.mode === 'quiz' ? '❌ Λάθος απάντηση' : '❌ Λάθος κωδικός'}</div>${me.reaction.ok ? `<p>${(me.reaction.ms / 1000).toFixed(2)}s</p>` : ''}</div>`;
+  if (me.reaction) return `<div class="pcard ${me.reaction.ok ? 'ok' : 'bad'}"><div class="ctitle">${me.reaction.ok ? '✅ Σωστό!' : me.reaction.early ? '❌ Πάτησες νωρίς!' : R.mode === 'quiz' ? '❌ Λάθος απάντηση' : '❌ Λάθος κωδικός'}</div>${me.reaction.ok ? `<p>${(me.reaction.ms / 1000).toFixed(2)}s</p>` : ''}${waitHTML(S)}</div>`;
   if (R.mode === 'tap') return `<p class="muted small" style="text-align:center">${esc(S.rule || '')}</p>
     <button class="tapbtn ${goNow(S) ? 'go' : ''}" data-a="tap">${goNow(S) ? 'ΠΑΤΑ!' : 'Περίμενε το πράσινο…'}</button>`;
   if (R.mode === 'quiz' && R.quiz) return `<div class="pcard"><div class="ctitle">❓ ${esc(R.quiz.q)}</div><p class="muted small">${esc(S.rule || '')}</p></div>
@@ -99,23 +99,23 @@ function body() {
   if (!me.inMatch) return `<div class="center" style="min-height:50vh"><div><h2>Η παρτίδα τρέχει</h2><p class="muted">Θα μπεις στην επόμενη.</p></div></div>`;
   switch (S.phase) {
     case 'offer': { const max = Math.min(S.card.max, me.points); offerVal = Math.min(offerVal, max);
-      return `${cardBox()}<div class="offer"><div class="big" id="ov">${offerVal}</div>
+      return `${me.locked ? '' : doNow('Σύρε κρυφά πόσους πόντους δίνεις για τον στόχο και πάτα «Κλείδωμα»')}${cardBox()}<div class="offer"><div class="big" id="ov">${offerVal}</div>
       <input type="range" id="slider" min="0" max="${max}" step="1" value="${offerVal}" ${me.locked ? 'disabled' : ''}>
       <div class="muted small">0 – ${max} πόντοι</div>
-      ${me.locked ? `<p>🔒 Η προσφορά κλειδώθηκε</p><button class="ghost full" data-a="unlock">Αλλαγή</button>` : `<button class="primary full" data-a="lock">🔒 Κλείδωμα Προσφοράς</button>`}</div>`; }
+      ${me.locked ? `<p>🔒 Η προσφορά κλειδώθηκε</p>${waitHTML(S)}<button class="ghost full" data-a="unlock">Αλλαγή</button>` : `<button class="primary full" data-a="lock">🔒 Κλείδωμα Προσφοράς</button>`}</div>`; }
     case 'offer_r': { const r = S.reveal; const hit = r.victims.includes(me.pid);
       return `<div class="pcard ${r.success ? 'ok' : 'bad'}"><div class="ctitle">${r.success ? '✅ Επιτυχία' : '🚨 Παραβίαση'}</div>
       <p>Σύνολο παρέας: <b>${r.sum}/${r.target}</b></p><p>Έδωσες ${me.offer} · Υπόλοιπο ${me.points}</p>
       ${r.victims.length ? `<div class="faces">${r.victims.map(id => `<div>${face(id, 64)}<small>${pname(id)}</small></div>`).join('')}</div>` : ''}
       ${hit ? `<p class="warn">⚠️ Η ποινή πέφτει σε ΕΣΕΝΑ: ${esc(r.text)}</p>` : ''}</div>`; }
     case 'sabotage': return sabBody();
-    case 'sabotage_r': return `<div class="pcard"><div class="ctitle">📣 Δημόσια Εφέ</div><ul>${S.events.map(e => `<li>${esc(e)}</li>`).join('')}</ul>${me.spy ? `<p class="spy">${esc(me.spy)}</p>` : ''}</div>`;
+    case 'sabotage_r': return `${doNow('Κοίτα την TV 📺 και κάντε τις αλλαγές')}<div class="pcard"><div class="ctitle">📣 Δημόσια Εφέ</div><ul>${S.events.map(e => `<li>${esc(e)}</li>`).join('')}</ul>${me.spy ? `<p class="spy">${esc(me.spy)}</p>` : ''}</div>`;
     case 'reaction': return reactBody();
     case 'reaction_r': { const r = S.reveal; const w = r.winners.some(x => x.pid === me.pid);
       return `<div class="pcard ${w ? 'ok' : ''}"><div class="ctitle">${w ? '🗝️ Κέρδισες Κλειδί!' : '⚡ Αποτελέσματα'}</div>
       ${r.winners.map((x, i) => `<p class="row">${i + 1}. ${face(x.pid, 36)} ${esc(x.name)} · ${(x.ms / 1000).toFixed(2)}s</p>`).join('') || '<p>Καμία σωστή απάντηση.</p>'}
       ${r.extra.map(e => `<p>${esc(e)}</p>`).join('')}${w ? '<p class="muted small">Πάτα «🗝️ Κλειδί» κάτω για να λύσεις εσένα ή φίλη.</p>' : ''}</div>`; }
-    case 'vote': return `<div class="pcard"><div class="ctitle">🚨 Συναγερμός Hogtie</div><p class="muted">Ποια θα περάσει στο επόμενο στάδιο δεσίματος; Μπορείς να αλλάξεις ψήφο μέχρι τη λήξη.</p></div>
+    case 'vote': return `${me.vote ? '' : doNow('Πάτα ποια πιστεύεις ότι είναι Bad Girl')}<div class="pcard"><div class="ctitle">🚨 Συναγερμός Hogtie</div>${me.vote ? waitHTML(S) : ''}<p class="muted">Ποια θα περάσει στο επόμενο στάδιο δεσίματος; Μπορείς να αλλάξεις ψήφο μέχρι τη λήξη.</p></div>
       <div class="plist">${others().filter(p => !p.revealed).map(p => `<button data-a="vote" data-v="${p.pid}" class="${me.vote === p.pid ? 'on' : ''}">${avatarHTML(p, 36)}<span>${esc(p.name)}<br><small>${LV_ICON[p.level]} ${esc(S.LEVELS[p.level])}</small></span></button>`).join('')}</div>`;
     case 'vote_r': { const r = S.reveal; const mine = r.victim === me.pid;
       return `<div class="pcard ${mine ? 'bad' : ''}">${r.victim ? `<div class="faces"><div>${face(r.victim, 96)}</div></div>` : ''}<div class="ctitle">${r.victim ? (mine ? '🚨 Η ψηφοφορία έπεσε σε ΕΣΕΝΑ' : '🚨 ' + pname(r.victim)) : 'Καμία ψήφος'}</div>
@@ -155,7 +155,7 @@ function render(force) {
   const app = $('#app');
   if (!code) { app.innerHTML = codeForm(); lastKey = ''; return; }
   if (!joined || !me) { app.innerHTML = joinForm(); lastKey = ''; return; }
-  const key = JSON.stringify([S.phase, S.round, { ...me, offer: 0, msg: 0 }, S.players, S.reveal, S.events, S.card, S.winner, S.rule, S.react, goNow(S), showRole, modal, sab, seqIn]);
+  const key = JSON.stringify([S.phase, S.round, { ...me, offer: 0, msg: 0 }, S.players, S.reveal, S.events, S.card, S.winner, S.rule, S.react, goNow(S), S.waiting, showRole, modal, sab, seqIn]);
   if (!force && key === lastKey) return; lastKey = key;
   const live = me.inMatch && !['lobby', 'end'].includes(S.phase);
   app.innerHTML = `<header class="ptop">${avatarHTML(me, 40)}<div><b>${esc(me.name)}</b><small>${me.inMatch ? `⚡ ${me.points} πόντοι · 🗝️ ${me.keys}` : 'Αναμονή'}</small></div>
